@@ -523,6 +523,8 @@ public class Lexico {
         JOptionPane.showMessageDialog(null, "Hay un total de " + listaTokens.size() + " token(s). \nHay un total de " + listaErrores.size() + " error(es) en léxico. \nSe ha creado archivo de contadores.");
         
         sintaxis = new Sintaxis(wb, sheetErrores);
+        // Con errores léxicos no se genera código intermedio.
+        sintaxis.setHayErroresPrevios(!listaErrores.isEmpty());
         
         LinkedList<Error> erroresSintaxis = sintaxis.analizarSintaxis(new LinkedList<Token>(listaTokens));
         for(Error error: erroresSintaxis){

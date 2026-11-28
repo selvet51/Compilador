@@ -126,8 +126,9 @@ public class Compatibilidad {
         return TOKEN_TEMPORAL[tipo];
     }
 
-    /** "TempDec", "TempReal", etc. */
+    /** Prefijo de los temporales en el código intermedio: TBin, TDec, TOct, THex, TReal, Texp, TCadena, TBoolean, TVariant. */
     public static String prefijoTemporal(int tipo) {
-        return "Temp" + (tipo == 1 ? "Dec" : NOMBRES[tipo]);
+        String[] prefijos = {"TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean", "TVariant"};
+        return prefijos[tipo];
     }
 }
