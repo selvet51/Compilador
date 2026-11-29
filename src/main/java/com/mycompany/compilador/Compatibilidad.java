@@ -21,7 +21,6 @@ public class Compatibilidad {
     public static final int SUMA = 0, RESTA = 1, MULT = 2, DIV = 3, REL = 4, REL2 = 5, LOG = 6, RESTO = 7;
     private static final String[] NOMBRES_TABLAS = {"SUMA", "RESTA", "MULT", "DIV", "REL", "REL2", "LOG", "RESTO"};
 
-    private static final String[] NOMBRES = {"Bin", "Dec", "Oct", "Hex", "Real", "Exp", "Cad", "Bool", "Var"};
     private static final int[] TOKEN_TEMPORAL = {-110, -111, -112, -113, -114, -115, -116, -117, -118};
 
     private static final int NUM_TIPOS = 9;
@@ -139,8 +138,8 @@ public class Compatibilidad {
         return TOKEN_TEMPORAL[tipo];
     }
 
-    /** "TempDec", "TempReal", etc. */
+    /** Prefijo de los temporales en el código intermedio: TBin, TDec, TOct, THex, TReal, Texp, TCadena, TBoolean, TVariant. */
     public static String prefijoTemporal(int tipo) {
-        return "Temp" + (tipo == 1 ? "Dec" : NOMBRES[tipo]);
+        return NOMBRES_TIPO[tipo]; // los mismos nombres que en la hoja "Semántica 1"
     }
 }

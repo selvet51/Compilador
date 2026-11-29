@@ -221,6 +221,8 @@ public class Lexico {
         }
 
         Sintaxis sintaxis = new Sintaxis(wb);
+        // Con errores léxicos no se genera código intermedio.
+        sintaxis.setHayErroresPrevios(!listaErrores.isEmpty());
         listaErrores.addAll(sintaxis.analizarSintaxis(new ArrayList<>(listaTokens)));
         sintaxisDetenida = sintaxis.isDetenida();
 

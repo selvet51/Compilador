@@ -59,7 +59,7 @@ public class Sintaxis {
      * 814 operando, 815 operador, 816 reducir operación, 817 operador de asignación, 818 id de registro,
      * 819 registro de una variable, 820-823 índices de arreglo, 824-828 condiciones, 829-833 operadores
      * unarios, 834-838 switch, 839-845 for, 846/847 return, 848 fin de función, 849-852 llamadas,
-     * 853-856 funciones predefinidas.
+     * 853-856 funciones predefinidas, 857-862 etiquetas y saltos del código intermedio, 864/865 constante con signo.
      */
 
     /** Producciones de la gramática: PRODUCCIONES[n] es el lado derecho de la producción n (vacío = ε). */
@@ -95,8 +95,8 @@ public class Sintaxis {
         {815, -24, 12, 816, 25}, // 28
         {815, -21, 12, 816, 25}, // 29
         {8}, // 30
-        {815, -11, 8}, // 31
-        {815, -12, 8}, // 32
+        {-11, 864, 8}, // 31
+        {-12, 865, 8}, // 32
         {6, 26}, // 33
         {}, // 34
         {815, -31, 6, 816, 26}, // 35
@@ -138,7 +138,7 @@ public class Sintaxis {
         {-57}, // 71
         {7, 33}, // 72
         {}, // 73
-        {815, -6, 7, 816, 33}, // 74
+        {815, -6, 7, 33, 816}, // 74 (^ asocia a la derecha: a ^ b ^ c = a ^ (b ^ c))
         {10, 34}, // 75
         {}, // 76
         {815, -13, 10, 816, 34}, // 77
@@ -155,21 +155,21 @@ public class Sintaxis {
         {}, // 88
         {-96, -49, 5, 30, -50}, // 89
         {-97, -49, 5, -50}, // 90
-        {-98, -49, 824, 5, 828, -50, 13, 36}, // 91
+        {-98, -49, 824, 5, 828, -50, 13, 857, 36}, // 91
         {}, // 92
-        {-105, -49, 825, 5, 828, -50, 13, 36}, // 93
-        {-104, 13}, // 94
+        {-105, -49, 825, 5, 828, -50, 13, 857, 36}, // 93
+        {-104, 13, 858}, // 94
         {5}, // 95
         {-45, 13, 18, -46}, // 96
-        {-99, -49, 826, 5, 828, -50, 13}, // 97
-        {-100, 13, -99, -49, 827, 5, 828, -50}, // 98
+        {-99, -49, 826, 5, 828, -50, 13, 859}, // 97
+        {-100, 860, 13, -99, -49, 827, 5, 828, -50}, // 98
         {-101, 846, 5, 847}, // 99
-        {-102, -49, 802, 839, 5, 30, 37, -50, 13, 803}, // 100
+        {-102, -49, 802, 839, 5, 30, 37, -50, 13, 861, 803}, // 100
         {-10, 840, 5, 841}, // 101
         {813, -9, 842, 13, 843, 813, -9, 844, 5, 813, 845, 30}, // 102
         {-103, -49, 834, 5, 835, -50, -45, -108, 836, 5, 837, -10, 13, 38, 838, -46}, // 103
         {813, -9, 13, 38}, // 104
-        {-106, 39}, // 105
+        {-106, 862, 39}, // 105
         {}, // 106
         {-107, -10, 13, 18}, // 107
         {-108, 836, 5, 837, -10, 13, 38}, // 108
@@ -244,7 +244,6 @@ public class Sintaxis {
     private Stack<Token> pilaOperandos = new Stack<>();
     private final Compatibilidad compatibilidad = new Compatibilidad();
     private int[] contadoresTemporales = new int[9];
-    private List<String> cuadruplos = new ArrayList<>();
     Token tokenAsignado, tokenIgual;
 
     private HashMap<Integer, Integer> erroresAmbitos = new HashMap<>();
@@ -254,7 +253,29 @@ public class Sintaxis {
     private Sheet sheetAmbito;
     private Sheet sheetSimbolos;
     private Sheet sheetSemantica;
-    private Sheet sheetSemantica2Base, sheetSemantica2Total, sheetSemantica3;
+    private Sheet sheetSemantica2Base, sheetSemantica2Total, sheetSemantica3, sheetContCI, sheetCuadruplos;
+
+    // ===== Código intermedio (cuádruplos) =====
+    // Cada fila: etiqueta, acción, valor 1, valor 2, resultado. Se deja de generar en cuanto hay un error.
+    private List<String[]> codigoIntermedio = new ArrayList<>();
+    private boolean hayErroresPrevios = false;
+    // Contadores de la hoja Cont-CI por ámbito: 8 tipos de temporal, 9 acciones, 5 etiquetas, DEF y main.
+    private Map<Integer, int[]> contadoresCI = new TreeMap<>();
+    private int etiquetasIf, etiquetasFor, etiquetasDo, etiquetasWhile, etiquetasSwitch;
+    private Stack<int[]> pilaIfCI = new Stack<>();      // {etiqueta falsa, etiqueta de fin (0 = aún no)}
+    private Stack<int[]> pilaWhileCI = new Stack<>();   // {etiqueta de inicio, etiqueta de salida}
+    private Stack<Integer> pilaDoCI = new Stack<>();    // etiqueta de inicio
+    private Stack<int[]> pilaForCI = new Stack<>();     // {condición, salida, cuerpo, incremento}
+    private Stack<Object[]> pilaSwitchCI = new Stack<>(); // {etiqueta de fin, siguiente case, valor del switch}
+    // Temporal del elemento de arreglo que recibe la asignación (#Dv[0] = ...).
+    private String destinoCI;
+    // Tokens del programa y posición del token actual (para mirar adelante sin consumir).
+    private List<Token> tokensPendientes;
+    private int posicionToken;
+    private static final Set<String> ACCIONES_RELACIONALES = Set.of("<", ">", "<=", ">=", "==", "!=");
+    private static final Set<String> ACCIONES_LOGICAS = Set.of("&&", "||", "!", "&", "|", "#", "~");
+    private static final Set<String> ACCIONES_ARITMETICAS = Set.of("+", "-", "*", "/", "%", "^", "inc", "dec");
+    private static final Set<String> ACCIONES_TURNO = Set.of("<<", ">>", ">>>");
     // Contadores de la hoja "Semántica 3": por función ("pow") y por parámetro ("pow_p1"): {veces, aceptados, errores}.
     private Map<String, int[]> contadoresFunciones = new HashMap<>();
     private Map<Integer, int[]> temporalesPorLinea = new TreeMap<>();
@@ -327,6 +348,7 @@ public class Sintaxis {
     private static class Contexto {
         static final int CONDICION = 0, ARREGLO = 1, UNARIO = 2, SWITCH = 3, FOR = 4, RETURN = 5, LLAMADA = 6, FUNCION_PREDEFINIDA = 7;
         static final int FASE_INICIALIZACION = 0, FASE_COMPARACION = 1, FASE_INCREMENTO = 2;
+        boolean ladoIzquierdo;
         int tipo = CONDICION;
         String operador;
         int fase;
@@ -438,26 +460,36 @@ public class Sintaxis {
             rowSemantica3.createCell(c).setCellValue(encabezadoSemantica3[c]);
         }
         sheetSemantica3.setColumnWidth(0, 14 * 256);
+
+        //SHEETS DE CÓDIGO INTERMEDIO
+        sheetContCI = wb.createSheet("Cont-CI");
+        sheetCuadruplos = wb.createSheet("Cuadruplo");
+        String[] encabezadoCuadruplos = {"Etiqueta", "Acción", "Val1", "Val2", "Result"};
+        Row rowCuadruplos = sheetCuadruplos.createRow(0);
+        for(int c = 0; c < encabezadoCuadruplos.length; c++){
+            rowCuadruplos.createCell(c).setCellValue(encabezadoCuadruplos[c]);
+        }
         
     }
 
     public List<Error> analizarSintaxis(List<Token> listaTokens) {
         // Veces que se expandió cada no terminal del 1 al 16 (hoja "Sintaxis").
         int[] expansiones = new int[17];
-        int posicion = 0;
 
         listaTokens.add(new Token(-999, "$", 0));
+        tokensPendientes = listaTokens;
+        posicionToken = 0;
         pilaSintactica.clear();
         pilaSintactica.push(-999);
         pilaSintactica.push(1);
 
         while(!pilaSintactica.isEmpty()){
-            if(posicion >= listaTokens.size()){
+            if(posicionToken >= listaTokens.size()){
                 detenida = true; // la recuperación de errores se comió hasta el $
                 break;
             }
             int topePila = pilaSintactica.peek();
-            Token tokenActual = listaTokens.get(posicion);
+            Token tokenActual = listaTokens.get(posicionToken);
             int noTokenActual = tokenActual.getNumeroToken();
 
             if(topePila >= 800){ //ACCIÓN SEMÁNTICA
@@ -467,7 +499,7 @@ public class Sintaxis {
                 int estadoActual = MATRIZ[topePila - 1][columnaDe(tokenActual) - 1];
                 if(estadoActual > 500){
                     listaErrores.add(new Error(estadoActual, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
-                    posicion++;
+                    posicionToken++;
                 }else{
                     int noTerminal = pilaSintactica.pop();
                     if(noTerminal < expansiones.length){
@@ -491,7 +523,7 @@ public class Sintaxis {
                 }
                 registrarToken(tokenActual);
                 pilaSintactica.pop();
-                posicion++;
+                posicionToken++;
             }
         }
 
@@ -500,6 +532,7 @@ public class Sintaxis {
         llenarSemantica();
         llenarSemantica2();
         llenarSemantica3();
+        llenarCodigoIntermedio();
 
         // Orden de las columnas de la hoja "Sintaxis": no terminal que va en cada una (después de "Errores").
         int[] ordenSintaxis = {1, 2, 3, 8, 9, 5, 6, 4, 7, 10, 11, 12, 13, 15, 16, 14};
@@ -548,7 +581,11 @@ public class Sintaxis {
     private void ejecutarAccion(int accion, Token tokenActual) {
         String lexema = tokenActual.getLexema();
         switch(accion){
-            case 800: case 801: //CERRAR / ABRIR ZONA DE DECLARACIÓN
+            case 800: //CERRAR ZONA DE DECLARACIÓN: empieza el código del método
+                emitir("", "Metodo", nombreMetodo(), "", "");
+                break;
+            case 801: //ABRIR ZONA DE DECLARACIÓN: termina el código del método
+                emitir("", "FinMetodo", nombreMetodo(), "", "");
                 break;
             case 802: //ABRIR ÁMBITO
                 pilaAmbitos.add(++contadorAmbitos);
@@ -627,7 +664,11 @@ public class Sintaxis {
             case 811: { //VERFICAR QUE EXISTE ID
                 // En la inicialización del for (y el valor 1 del for de cadenas o arreglos) no se escribe
                 // la 1100 y el id conserva el tipo de su prefijo.
-                boolean inicializacion = enInicializacionFor();
+                // Solo la variable de control (la que recibe el valor), no los ids del lado derecho.
+                boolean inicializacion = enInicializacionFor() && !insertandoPrefijo;
+                if(inicializacion && !simboloVisible(lexema)){
+                    declararVariableFor(tokenActual); // la variable de control del for se declara en su ámbito
+                }
                 boolean declarado = verificarSimbolo(tokenActual, !inicializacion) || inicializacion;
                 ultimoIdVerificado = tokenActual;
                 ultimoIdDeclarado = declarado;
@@ -648,22 +689,26 @@ public class Sintaxis {
                 insertandoPrefijo = true;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
-                cuadruplos.clear();
                 break;
             case 813: //DESACTIVAR ZONA DE INFIJO A POSTFIJO
                 insertandoPrefijo = false;
                 if(!pilaOperandos.isEmpty()){
-                    verificarAsignacion(pilaOperandos.pop());
+                    Token resultado = pilaOperandos.pop();
+                    verificarAsignacion(resultado);
+                    emitirAsignacion(resultado);
                 }
-                cuadruplos.clear();
+                destinoCI = null;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 break;
-            case 814: //INSERTAR OPERANDO A PILA PREFIJO
-                if(insertandoPrefijo){
+            case 814: { //INSERTAR OPERANDO A PILA PREFIJO
+                // Un signo (-2.5) no es operando: la constante se mete con su signo en 864/865.
+                boolean signo = tokenActual.getNumeroToken() == -11 || tokenActual.getNumeroToken() == -12;
+                if(insertandoPrefijo && !signo){
                     pilaOperandos.push(tokenActual);
                 }
                 break;
+            }
             case 815: //INSERTAR OPERADOR A PILA PREFIJO
                 if(insertandoPrefijo){
                     pilaOperadores.push(tokenActual);
@@ -695,13 +740,16 @@ public class Sintaxis {
                 arreglo.tipo = Contexto.ARREGLO;
                 arreglo.arreglo = ultimoIdVerificado;
                 arreglo.declarado = ultimoIdDeclarado;
+                arreglo.ladoIzquierdo = !insertandoPrefijo && enIndice == 1;
                 pilaContextos.push(arreglo);
                 break;
             }
             case 821: //CERRAR ÍNDICE DE ARREGLO
                 enIndice--;
                 if(!pilaContextos.isEmpty()){
-                    verificarArreglo(pilaContextos.pop());
+                    Contexto arreglo = pilaContextos.pop();
+                    verificarArreglo(arreglo);
+                    emitirArreglo(arreglo);
                 }
                 break;
             case 822: //INICIO DE LA EXPRESIÓN DE UNA DIMENSIÓN
@@ -715,6 +763,11 @@ public class Sintaxis {
                 }
                 break;
             case 824: case 825: case 826: case 827: { //ABRIR CONDICIÓN: if, elseif, while, do-while
+                if(accion == 826){ // while: la etiqueta de inicio va antes de la condición
+                    int inicio = ++etiquetasWhile;
+                    pilaWhileCI.push(new int[]{inicio, 0});
+                    emitir("Whi-E" + inicio, "", "", "", "");
+                }
                 Contexto condicion = new Contexto();
                 condicion.clave = 1010 + (accion - 824);
                 pilaContextos.push(condicion);
@@ -726,6 +779,7 @@ public class Sintaxis {
                     Contexto condicion = pilaContextos.pop();
                     cerrarExpresion(condicion);
                     verificarCondicion(condicion);
+                    emitirSaltoCondicion(condicion);
                 }
                 break;
             case 829: //GUARDAR EL OPERADOR ++ O --
@@ -733,6 +787,9 @@ public class Sintaxis {
                 break;
             case 830: //VERIFICAR ++ O -- (REGLA 7)
                 verificarIncrementoUnario();
+                if(unarioPendiente != null && ultimoIdVerificado != null){
+                    emitir("", unarioPendiente.getNumeroToken() == -1 ? "inc" : "dec", "1", "", ultimoIdVerificado.getLexema());
+                }
                 break;
             case 831: case 832: { //ABRIR ! O ~
                 Contexto unario = new Contexto();
@@ -750,6 +807,7 @@ public class Sintaxis {
                 }
                 break;
             case 834: { //ABRIR SWITCH Y SU EXPRESIÓN
+                pilaSwitchCI.push(new Object[]{++etiquetasSwitch, 0, ""});
                 Contexto cambio = new Contexto();
                 cambio.tipo = Contexto.SWITCH;
                 pilaContextos.push(cambio);
@@ -762,6 +820,7 @@ public class Sintaxis {
                     if(accion == 835){
                         verificarExpresionSwitch(pilaContextos.peek());
                     }
+                    emitirCaseSwitch(pilaContextos.peek(), accion == 835);
                 }
                 break;
             case 836: //ABRIR LA EXPRESIÓN DE UN CASE
@@ -772,6 +831,13 @@ public class Sintaxis {
             case 838: //CERRAR SWITCH (REGLA 6)
                 if(enContexto(Contexto.SWITCH)){
                     verificarSwitch(pilaContextos.pop());
+                }
+                if(!pilaSwitchCI.isEmpty()){
+                    Object[] cambio = pilaSwitchCI.pop();
+                    if((int) cambio[1] != 0){
+                        emitir("Switch-E" + cambio[1], "", "", "", "");
+                    }
+                    emitir("Switch-E" + cambio[0], "", "", "", "");
                 }
                 break;
             case 839: { //ABRIR FOR
@@ -794,6 +860,7 @@ public class Sintaxis {
                     Contexto ciclo = pilaContextos.pop();
                     cerrarExpresion(ciclo);
                     verificarForEach(ciclo);
+                    emitirEncabezadoForEach(ciclo);
                 }
                 break;
             case 842: //FOR: ABRIR LA COMPARACIÓN
@@ -804,6 +871,9 @@ public class Sintaxis {
                                 tokenAsignado != null ? tokenAsignado.getLexema() : "-", 565, "id");
                     }
                     ciclo.fase = Contexto.FASE_COMPARACION;
+                    int condicionFor = ++etiquetasFor;
+                    pilaForCI.push(new int[]{condicionFor, 0, 0, 0});
+                    emitir("For-E" + condicionFor, "", "", "", "");
                     abrirExpresion(ciclo, tokenActual.getLinea());
                 }
                 break;
@@ -812,6 +882,15 @@ public class Sintaxis {
                     Contexto ciclo = pilaContextos.peek();
                     cerrarExpresion(ciclo);
                     verificarComparacionFor(ciclo);
+                    Expresion comparacion = ciclo.expresiones.get(ciclo.expresiones.size() - 1);
+                    int[] etiquetas = pilaForCI.peek();
+                    String condicionFor = operandoCondicion(comparacion.resultado);
+                    etiquetas[1] = ++etiquetasFor;
+                    emitir("", "JF", condicionFor, "", "For-E" + etiquetas[1]);
+                    etiquetas[2] = ++etiquetasFor;
+                    emitir("", "JMP", "", "", "For-E" + etiquetas[2]);
+                    etiquetas[3] = ++etiquetasFor;
+                    emitir("For-E" + etiquetas[3], "", "", "", "");
                 }
                 break;
             case 844: //FOR: ABRIR EL INCREMENTO (no aísla las pilas: puede ser una asignación)
@@ -826,6 +905,9 @@ public class Sintaxis {
                     Contexto ciclo = pilaContextos.pop();
                     cerrarExpresion(ciclo);
                     verificarIncrementoFor(ciclo);
+                    int[] etiquetas = pilaForCI.peek();
+                    emitir("", "JMP", "", "", "For-E" + etiquetas[0]);
+                    emitir("For-E" + etiquetas[2], "", "", "", "");
                 }
                 break;
             case 846: { //ABRIR LA EXPRESIÓN DEL RETURN
@@ -840,6 +922,10 @@ public class Sintaxis {
                     Contexto retorno = pilaContextos.pop();
                     cerrarExpresion(retorno);
                     verificarReturn(retorno);
+                    if(!pilaFunciones.isEmpty() && !retorno.expresiones.isEmpty() && retorno.expresiones.get(0).resultado != null){
+                        emitir("", "CALL", "return", "", "");
+                        emitir("", "", retorno.expresiones.get(0).resultado.getLexema(), "", "TD" + pilaFunciones.peek().id.getLexema());
+                    }
                 }
                 break;
             case 848: //FIN DE LA FUNCIÓN O PROCEDIMIENTO (REGLAS 13 Y 14)
@@ -859,6 +945,7 @@ public class Sintaxis {
                 if(enContexto(Contexto.LLAMADA)){
                     Contexto llamada = pilaContextos.pop();
                     verificarLlamada(llamada);
+                    emitirLlamada(llamada);
                     marcarLlamadaVacia(llamada);
                 }
                 break;
@@ -894,6 +981,70 @@ public class Sintaxis {
             case 856: //CERRAR FUNCIÓN PREDEFINIDA (SEMÁNTICA 3)
                 if(enContexto(Contexto.FUNCION_PREDEFINIDA)){
                     verificarFuncionPredefinida(pilaContextos.pop());
+                }
+                break;
+            case 857: //CI: FIN DE LA RAMA DE UN IF O ELSEIF
+                if(!pilaIfCI.isEmpty()){
+                    int[] ramas = pilaIfCI.peek();
+                    int siguiente = tokenActual.getNumeroToken();
+                    if(siguiente == -105 || siguiente == -104){ // sigue un elseif o un else
+                        if(ramas[1] == 0){
+                            ramas[1] = ++etiquetasIf;
+                        }
+                        emitir("", "JMP", "", "", "if-E" + ramas[1]);
+                        if(ramas[0] != ramas[1]){
+                            emitir("if-E" + ramas[0], "", "", "", "");
+                        }
+                    }else{
+                        if(ramas[0] != ramas[1]){
+                            emitir("if-E" + ramas[0], "", "", "", "");
+                        }
+                        if(ramas[1] != 0){
+                            emitir("if-E" + ramas[1], "", "", "", "");
+                        }
+                        pilaIfCI.pop();
+                    }
+                }
+                break;
+            case 858: //CI: FIN DEL ELSE
+                if(!pilaIfCI.isEmpty()){
+                    emitir("if-E" + pilaIfCI.pop()[1], "", "", "", "");
+                }
+                break;
+            case 859: //CI: FIN DEL WHILE
+                if(!pilaWhileCI.isEmpty()){
+                    int[] ciclo = pilaWhileCI.pop();
+                    emitir("", "JMP", "", "", "Whi-E" + ciclo[0]);
+                    emitir("Whi-E" + ciclo[1], "", "", "", "");
+                }
+                break;
+            case 860: { //CI: INICIO DEL DO-WHILE
+                int inicio = ++etiquetasDo;
+                pilaDoCI.push(inicio);
+                emitir("do-E" + inicio, "", "", "", "");
+                break;
+            }
+            case 861: //CI: FIN DEL FOR
+                if(!pilaForCI.isEmpty()){
+                    int[] etiquetas = pilaForCI.pop();
+                    emitir("", "JMP", "", "", "For-E" + etiquetas[3]);
+                    emitir("For-E" + etiquetas[1], "", "", "", "");
+                }
+                break;
+            case 862: //CI: BREAK DE UN CASE
+                if(!pilaSwitchCI.isEmpty()){
+                    Object[] cambio = pilaSwitchCI.peek();
+                    emitir("", "JMP", "", "", "Switch-E" + cambio[0]);
+                    if((int) cambio[1] != 0){
+                        emitir("Switch-E" + cambio[1], "", "", "", "");
+                        cambio[1] = 0;
+                    }
+                }
+                break;
+            case 864: case 865: //CONSTANTE CON SIGNO (+5, -2.5)
+                if(insertandoPrefijo){
+                    String conSigno = (accion == 865 ? "-" : "") + lexema;
+                    pilaOperandos.push(new Token(tokenActual.getNumeroToken(), conSigno, tokenActual.getLinea()));
                 }
                 break;
             default:
@@ -1176,10 +1327,11 @@ public class Sintaxis {
         }
         agregarResultado(expresion.linea, 7, 1070, negacion ? DESC_1070_NOT : DESC_1070_NEG, aceptada,
                 unario.operador + "(" + expresion.texto + ")", negacion ? 563 : 564, Compatibilidad.nombreTipo(tipo));
+        int tipoResultado = negacion ? 7 : tipo;
+        Token temporal = nuevoTemporal(tipoResultado, expresion.linea);
+        emitir("", unario.operador, expresion.resultado.getLexema(), "", temporal.getLexema());
         if(insertandoPrefijo){
-            pilaOperandos.push(negacion
-                    ? new Token(Compatibilidad.tokenTemporal(7), "!" + expresion.resultado.getLexema(), expresion.linea)
-                    : expresion.resultado);
+            pilaOperandos.push(temporal);
         }
     }
 
@@ -1658,10 +1810,15 @@ public class Sintaxis {
         if(vacia){
             temporal = new Token(Compatibilidad.tokenTemporal(Compatibilidad.VARIANT), "TVoid", linea);
         }else{
-            String nombreTemporal = Compatibilidad.prefijoTemporal(tipoSalida) + (++contadoresTemporales[tipoSalida]);
-            temporal = new Token(Compatibilidad.tokenTemporal(tipoSalida), nombreTemporal, linea);
+            temporal = nuevoTemporal(tipoSalida, linea);
             temporalesPorLinea.computeIfAbsent(linea, k -> new int[9])[tipoSalida]++;
         }
+        List<String> argumentos = new ArrayList<>();
+        for(Expresion parametro: funcion.expresiones){
+            argumentos.add(parametro.resultado == null ? "" : parametro.resultado.getLexema());
+        }
+        emitir("", "CALL", nombre.toLowerCase(), "", "");
+        emitirArgumentos(argumentos, vacia ? "void" : temporal.getLexema());
         String tope = DESC_SALIDA.get(salida);
         String valorSalida = vacia ? "TVoid" : NOMBRES_TEMPORAL[tipoSalida];
         contarFuncion(nombre, true);
@@ -1762,6 +1919,363 @@ public class Sintaxis {
         }
     }
 
+    // ===================== CÓDIGO INTERMEDIO =====================
+
+    /** Si hubo errores léxicos no se genera código intermedio. */
+    public void setHayErroresPrevios(boolean hayErroresPrevios) {
+        this.hayErroresPrevios = hayErroresPrevios;
+    }
+
+    /**
+     * Agrega un cuádruplo y lo cuenta en la hoja Cont-CI del ámbito actual. En cuanto existe cualquier
+     * error (léxico, sintáctico, de ámbito o semántico) se deja de generar, así la hoja queda cortada ahí.
+     */
+    private void emitir(String etiqueta, String accion, String valor1, String valor2, String resultado) {
+        if(hayErroresPrevios || !listaErrores.isEmpty()){
+            return;
+        }
+        codigoIntermedio.add(new String[]{etiqueta, accion, valor1, valor2, resultado});
+        int[] cuenta = contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24]);
+        if(!etiqueta.isEmpty()){
+            if(etiqueta.startsWith("if-E")) cuenta[17]++;
+            else if(etiqueta.startsWith("For-E")) cuenta[18]++;
+            else if(etiqueta.startsWith("do-E")) cuenta[19]++;
+            else if(etiqueta.startsWith("Whi-E")) cuenta[20]++;
+            else if(etiqueta.startsWith("Switch-E")) cuenta[21]++;
+        }
+        if(accion.equals("ARR")) cuenta[8]++;
+        else if(accion.equals("CALL")) cuenta[9]++;
+        else if(accion.equals("=")) cuenta[10]++;
+        else if(ACCIONES_RELACIONALES.contains(accion)) cuenta[11]++;
+        else if(ACCIONES_LOGICAS.contains(accion)) cuenta[12]++;
+        else if(ACCIONES_ARITMETICAS.contains(accion)) cuenta[13]++;
+        else if(ACCIONES_TURNO.contains(accion)) cuenta[14]++;
+        else if(accion.equals("JF")) cuenta[15]++;
+        else if(accion.equals("JMP") || accion.equals("JT")) cuenta[16]++; // el JT del do-while cuenta como salto
+        else if(accion.equals("Metodo")){
+            cuenta[23]++;
+            if(!valor1.equals("Main")){
+                cuenta[22]++;
+                // Una función (no un procedimiento) tiene su temporal de retorno TDnombre, de su tipo.
+                Funcion funcion = pilaFunciones.isEmpty() ? null : pilaFunciones.peek();
+                if(funcion != null && !funcion.procedimiento && funcion.tipo < 8){
+                    cuenta[funcion.tipo]++;
+                }
+            }
+        }
+    }
+
+    /** Nuevo temporal del tipo dado (TDec1, Texp2...), contado en Cont-CI si se está generando código. */
+    private Token nuevoTemporal(int tipo, int linea) {
+        String nombre = Compatibilidad.prefijoTemporal(tipo) + (++contadoresTemporales[tipo]);
+        if(!hayErroresPrevios && listaErrores.isEmpty() && tipo < 8){
+            contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24])[tipo]++;
+        }
+        return new Token(Compatibilidad.tokenTemporal(tipo), nombre, linea);
+    }
+
+    private static boolean esTemporal(Token token) {
+        return token.getNumeroToken() <= -110 && token.getNumeroToken() >= -118;
+    }
+
+    /** Nombre del método que se está generando: la función cuyo cuerpo se lee, o Main. */
+    private String nombreMetodo() {
+        return pilaFunciones.isEmpty() ? "Main" : pilaFunciones.peek().id.getLexema();
+    }
+
+    /** Valores de una llamada o arreglo de dos en dos por fila; el resultado va en la última fila. */
+    private void emitirArgumentos(List<String> valores, String resultado) {
+        if(valores.isEmpty()){
+            emitir("", "", "", "", resultado);
+            return;
+        }
+        for(int i = 0; i < valores.size(); i += 2){
+            boolean ultima = i + 2 >= valores.size();
+            emitir("", "", valores.get(i), i + 1 < valores.size() ? valores.get(i + 1) : "", ultima ? resultado : "");
+        }
+    }
+
+    /** Asignación: "= destino resultado"; en las compuestas (+=, -=...) primero la operación con un temporal. */
+    private void emitirAsignacion(Token resultado) {
+        if(tokenAsignado == null || tokenIgual == null){
+            return;
+        }
+        String destino = destinoCI != null ? destinoCI : tokenAsignado.getLexema();
+        int tabla = -1;
+        String operador = null;
+        switch(tokenIgual.getNumeroToken()){
+            case -34: tabla = Compatibilidad.SUMA; operador = "+"; break;
+            case -35: tabla = Compatibilidad.RESTA; operador = "-"; break;
+            case -36: tabla = Compatibilidad.MULT; operador = "*"; break;
+            case -37: tabla = Compatibilidad.DIV; operador = "/"; break;
+            default: break;
+        }
+        if(operador == null){
+            emitir("", "=", destino, "", resultado.getLexema());
+            return;
+        }
+        int valor = compatibilidad.consultar(tabla, Compatibilidad.tipoDeToken(tokenAsignado.getNumeroToken()),
+                Compatibilidad.tipoDeToken(resultado.getNumeroToken()));
+        Token temporal = nuevoTemporal(valor > 500 ? Compatibilidad.VARIANT : Compatibilidad.tipoDeResultado(valor), resultado.getLinea());
+        emitir("", operador, destino, resultado.getLexema(), temporal.getLexema());
+        emitir("", "=", destino, "", temporal.getLexema());
+    }
+
+    /**
+     * Acceso a un arreglo: "ARR nombre" y sus índices; el elemento queda en un temporal. Si el arreglo recibe
+     * la asignación ese temporal es el destino, si no reemplaza al id en la expresión.
+     */
+    private void emitirArreglo(Contexto uso) {
+        if(uso.arreglo == null){
+            return;
+        }
+        String nombre = uso.arreglo.getLexema();
+        List<String> indices = new ArrayList<>();
+        for(Expresion indice: uso.expresiones){
+            indices.add(indice.resultado == null ? indice.texto.toString() : indice.resultado.getLexema());
+        }
+        Token elemento = nuevoTemporal(Compatibilidad.tipoDeToken(uso.arreglo.getNumeroToken()), uso.arreglo.getLinea());
+        emitir("", "ARR", nombre, "", "");
+        emitirArgumentos(indices, elemento.getLexema());
+        if(uso.ladoIzquierdo){
+            destinoCI = elemento.getLexema();
+        }else if(insertandoPrefijo && !pilaOperandos.isEmpty() && pilaOperandos.peek().getLexema().equals(nombre)){
+            pilaOperandos.pop();
+            pilaOperandos.push(elemento);
+        }
+    }
+
+    /** Llamada a una función o procedimiento del usuario: "CALL nombre", sus argumentos y el resultado TDnombre (o void). */
+    private void emitirLlamada(Contexto llamada) {
+        if(llamada.arreglo == null){
+            return;
+        }
+        String nombre = llamada.arreglo.getLexema();
+        Funcion funcion = buscarFuncion(nombre);
+        List<String> argumentos = new ArrayList<>();
+        for(Expresion argumento: llamada.expresiones){
+            argumentos.add(argumento.resultado == null ? argumento.texto.toString() : argumento.resultado.getLexema());
+        }
+        boolean procedimiento = funcion != null && funcion.procedimiento;
+        emitir("", "CALL", nombre, "", "");
+        emitirArgumentos(argumentos, procedimiento ? "void" : "TD" + nombre);
+        if(funcion != null && !procedimiento && insertandoPrefijo && !pilaOperandos.isEmpty()
+                && pilaOperandos.peek().getLexema().equals(nombre)){
+            pilaOperandos.pop();
+            pilaOperandos.push(new Token(Compatibilidad.tokenTemporal(funcion.tipo), "TD" + nombre, llamada.arreglo.getLinea()));
+        }
+    }
+
+    /** La condición de un salto: si no es un temporal (un id o una constante) se compara con true. */
+    private String operandoCondicion(Token resultado) {
+        if(resultado == null){
+            return "";
+        }
+        if(esTemporal(resultado)){
+            return resultado.getLexema();
+        }
+        Token temporal = nuevoTemporal(7, resultado.getLinea());
+        emitir("", "==", resultado.getLexema(), "true", temporal.getLexema());
+        return temporal.getLexema();
+    }
+
+    /** Salto al cerrar la condición de un if, elseif, while (JF) o do-while (JT). */
+    private void emitirSaltoCondicion(Contexto condicion) {
+        if(condicion.expresiones.isEmpty() || condicion.expresiones.get(0).resultado == null){
+            return;
+        }
+        String operando = operandoCondicion(condicion.expresiones.get(0).resultado);
+        switch(condicion.clave){
+            case 1010: {
+                int falsa = ++etiquetasIf;
+                pilaIfCI.push(new int[]{falsa, 0});
+                emitir("", "JF", operando, "", "if-E" + falsa);
+                break;
+            }
+            case 1011: {
+                if(pilaIfCI.isEmpty()){
+                    break;
+                }
+                int[] ramas = pilaIfCI.peek();
+                int falsa;
+                if(hayMasRamas()){
+                    falsa = ++etiquetasIf;
+                }else{
+                    if(ramas[1] == 0){
+                        ramas[1] = ++etiquetasIf;
+                    }
+                    falsa = ramas[1]; // último elseif sin else: si es falso va directo al fin
+                }
+                ramas[0] = falsa;
+                emitir("", "JF", operando, "", "if-E" + falsa);
+                break;
+            }
+            case 1012:
+                if(!pilaWhileCI.isEmpty()){
+                    int[] ciclo = pilaWhileCI.peek();
+                    ciclo[1] = ++etiquetasWhile;
+                    emitir("", "JF", operando, "", "Whi-E" + ciclo[1]);
+                }
+                break;
+            case 1013:
+                if(!pilaDoCI.isEmpty()){
+                    emitir("", "JT", operando, "", "do-E" + pilaDoCI.pop());
+                }
+                break;
+            default: break;
+        }
+    }
+
+    /** Revisa, sin consumir tokens, si después del cuerpo del elseif actual viene otro elseif o un else. */
+    private boolean hayMasRamas() {
+        List<Token> tokens = tokensPendientes; // en posicionToken está el ")" de la condición
+        int i = posicionToken + 1;
+        if(tokens == null || i >= tokens.size()){
+            return false;
+        }
+        int profundidad = 0;
+        if(tokens.get(i).getNumeroToken() == -45){
+            for(; i < tokens.size(); i++){
+                int numero = tokens.get(i).getNumeroToken();
+                if(numero == -45){
+                    profundidad++;
+                }else if(numero == -46 && --profundidad == 0){
+                    i++;
+                    break;
+                }
+            }
+        }else{
+            for(; i < tokens.size(); i++){
+                int numero = tokens.get(i).getNumeroToken();
+                if(numero == -49 || numero == -47 || numero == -45){
+                    profundidad++;
+                }else if(numero == -50 || numero == -48 || numero == -46){
+                    if(profundidad == 0){
+                        break;
+                    }
+                    profundidad--;
+                }else if(profundidad == 0 && (numero == -9 || numero == -104 || numero == -105)){
+                    break;
+                }
+            }
+        }
+        return i < tokens.size() && (tokens.get(i).getNumeroToken() == -105 || tokens.get(i).getNumeroToken() == -104);
+    }
+
+    /** Switch: guarda el valor de la expresión; en cada case compara, y si es falso salta al siguiente case. */
+    private void emitirCaseSwitch(Contexto cambio, boolean esExpresion) {
+        if(pilaSwitchCI.isEmpty() || cambio.expresiones.isEmpty()){
+            return;
+        }
+        Object[] datos = pilaSwitchCI.peek();
+        Expresion ultima = cambio.expresiones.get(cambio.expresiones.size() - 1);
+        String valor = ultima.resultado == null ? ultima.texto.toString() : ultima.resultado.getLexema();
+        if(esExpresion){
+            datos[2] = valor;
+            return;
+        }
+        if((int) datos[1] != 0){
+            emitir("Switch-E" + datos[1], "", "", "", "");
+        }
+        Token comparacion = nuevoTemporal(7, ultima.linea);
+        emitir("", "==", (String) datos[2], valor, comparacion.getLexema());
+        datos[1] = ++etiquetasSwitch;
+        emitir("", "JF", comparacion.getLexema(), "", "Switch-E" + datos[1]);
+    }
+
+    /**
+     * Encabezado del for de cadenas o arreglos: un índice que va de 0 a len(valor2) y, en cada vuelta,
+     * valor1 = valor2[índice].
+     */
+    private void emitirEncabezadoForEach(Contexto ciclo) {
+        if(ciclo.valor1 == null || ciclo.expresiones.isEmpty()){
+            return;
+        }
+        Expresion valor2 = ciclo.expresiones.get(0);
+        String coleccion = valor2.resultado == null ? valor2.texto.toString() : valor2.resultado.getLexema();
+        int linea = ciclo.valor1.getLinea();
+        Token indice = nuevoTemporal(1, linea);
+        emitir("", "=", indice.getLexema(), "", "0");
+        int condicion = ++etiquetasFor;
+        emitir("For-E" + condicion, "", "", "", "");
+        Token longitud = nuevoTemporal(1, linea);
+        emitir("", "CALL", "len", "", "");
+        emitir("", "", coleccion, "", longitud.getLexema());
+        Token comparacion = nuevoTemporal(7, linea);
+        emitir("", "<", indice.getLexema(), longitud.getLexema(), comparacion.getLexema());
+        int salida = ++etiquetasFor;
+        emitir("", "JF", comparacion.getLexema(), "", "For-E" + salida);
+        int cuerpo = ++etiquetasFor;
+        emitir("", "JMP", "", "", "For-E" + cuerpo);
+        int incremento = ++etiquetasFor;
+        emitir("For-E" + incremento, "", "", "", "");
+        emitir("", "inc", "1", "", indice.getLexema());
+        emitir("", "JMP", "", "", "For-E" + condicion);
+        emitir("For-E" + cuerpo, "", "", "", "");
+        Token elemento = nuevoTemporal(Compatibilidad.tipoDeToken(ciclo.valor1.getNumeroToken()), linea);
+        emitir("", "ARR", coleccion, "", "");
+        emitir("", "", indice.getLexema(), "", elemento.getLexema());
+        emitir("", "=", ciclo.valor1.getLexema(), "", elemento.getLexema());
+        pilaForCI.push(new int[]{condicion, salida, cuerpo, incremento});
+    }
+
+    /** Si el id está declarado en algún ámbito abierto (sin reportar error). */
+    private boolean simboloVisible(String lexema) {
+        for(Integer ambito: tablaSimbolos.ambitosDe(lexema)){
+            if(pilaAmbitos.contains(ambito)){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Declara en el ámbito del for una variable de control que no estaba declarada. */
+    private void declararVariableFor(Token id) {
+        if(tablaSimbolos.insertarVariable(id.getLexema(), tipoDeclarado(id), "Variable", pilaAmbitos.peek(), id.getLinea())){
+            arreglosDeclarados.put(pilaAmbitos.peek() + "|" + id.getLexema(), new int[0]);
+        }
+    }
+
+    /** Llena las hojas Cuadruplo (el código intermedio generado) y Cont-CI (contadores por ámbito). */
+    private void llenarCodigoIntermedio() {
+        int fila = 0;
+        for(String[] cuadruplo: codigoIntermedio){
+            Row row = sheetCuadruplos.createRow(++fila);
+            for(int c = 0; c < cuadruplo.length; c++){
+                row.createCell(c).setCellValue(cuadruplo[c]);
+            }
+        }
+
+        String[] columnas = {"Ambitos", "TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean",
+            "Arr", "call", "=", "Op-Rel", "Ope-Log", "Oper-Arit", "op-turno", "JF", "JMP",
+            "if-E", "For-E", "do-E", "Whi-E", "Switch-E", "DEF", "main"};
+        Row grupos = sheetContCI.createRow(0);
+        grupos.createCell(0).setCellValue("");
+        grupos.createCell(1).setCellValue("Temporales");
+        grupos.createCell(9).setCellValue("Acciones");
+        grupos.createCell(18).setCellValue("Etiquetas");
+        Row encabezado = sheetContCI.createRow(1);
+        for(int c = 0; c < columnas.length; c++){
+            encabezado.createCell(c).setCellValue(columnas[c]);
+        }
+        int[] totales = new int[24];
+        fila = 1;
+        for(int ambito = 0; ambito <= contadorAmbitos; ambito++){
+            int[] cuenta = contadoresCI.getOrDefault(ambito, new int[24]);
+            Row row = sheetContCI.createRow(++fila);
+            row.createCell(0).setCellValue(ambito);
+            for(int c = 0; c < 24; c++){
+                row.createCell(c + 1).setCellValue(cuenta[c]);
+                totales[c] += cuenta[c];
+            }
+        }
+        Row rowTotales = sheetContCI.createRow(++fila);
+        rowTotales.createCell(0).setCellValue("Totales");
+        for(int c = 0; c < 24; c++){
+            rowTotales.createCell(c + 1).setCellValue(totales[c]);
+        }
+    }
+
     /** Si el token es un identificador (con prefijo de tipo o sin prefijo). */
     private static boolean esTokenId(int numeroToken) {
         return (numeroToken <= -60 && numeroToken >= -67) || numeroToken == -109;
@@ -1818,7 +2332,10 @@ public class Sintaxis {
         int tabla = Compatibilidad.tablaDeOperador(operador.getNumeroToken());
         int tipo = Compatibilidad.VARIANT;
 
-        if(tabla >= 0){
+        if(operador.getNumeroToken() == -72 && Compatibilidad.tipoDeToken(izquierdo.getNumeroToken()) == 7
+                && Compatibilidad.tipoDeToken(derecho.getNumeroToken()) == 7){
+            tipo = 7; // # entre booleanos da booleano, igual que & y |
+        }else if(tabla >= 0){
             int valor = compatibilidad.consultar(tabla,
                     Compatibilidad.tipoDeToken(izquierdo.getNumeroToken()),
                     Compatibilidad.tipoDeToken(derecho.getNumeroToken()));
@@ -1829,10 +2346,9 @@ public class Sintaxis {
             }
         }
 
-        String nombre = Compatibilidad.prefijoTemporal(tipo) + (++contadoresTemporales[tipo]);
-        Token temporal = new Token(Compatibilidad.tokenTemporal(tipo), nombre, operador.getLinea());
+        Token temporal = nuevoTemporal(tipo, operador.getLinea());
         temporalesPorLinea.computeIfAbsent(operador.getLinea(), k -> new int[9])[tipo]++;
-        cuadruplos.add(operador.getLexema() + ", " + izquierdo.getLexema() + ", " + derecho.getLexema() + ", " + nombre);
+        emitir("", operador.getLexema(), izquierdo.getLexema(), derecho.getLexema(), temporal.getLexema());
         return temporal;
     }
 }
