@@ -21,13 +21,16 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 
 
 public class Lexico {
 
     /** Nombre del Excel que se genera en la carpeta del proyecto (y nombre por defecto al guardarlo en otra parte). */
-    public static final String NOMBRE_EXCEL = "Carlos Tamayo - Semántica 3 Revisión.xlsx";
+    public static final String NOMBRE_EXCEL = "Carlos Tamayo - CI.xlsx";
+
+    /** Filas de cada hoja que se mantienen en memoria antes de pasarlas al archivo temporal. */
+    private static final int FILAS_EN_MEMORIA = 200;
 
     // ===== Tablas que no cambian: se preparan una sola vez por ejecución =====
 
@@ -167,13 +170,17 @@ public class Lexico {
     public static void precalentar() throws Exception {
         Class.forName(Sintaxis.class.getName());
         Class.forName(Compatibilidad.class.getName());
-        try (Workbook wb = new XSSFWorkbook()) {
+        SXSSFWorkbook wb = new SXSSFWorkbook(FILAS_EN_MEMORIA);
+        try {
             Sheet[] hojas = {wb.createSheet("Tokens"), wb.createSheet("Errores"), wb.createSheet("Contadores")};
             escribirEncabezados(wb, hojas[0], hojas[1], hojas[2]);
             Row row = hojas[0].createRow(1);
             row.createCell(0).setCellValue(1);
             row.createCell(1).setCellValue("x");
             wb.write(OutputStream.nullOutputStream());
+        } finally {
+            wb.dispose();
+            wb.close();
         }
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
@@ -195,7 +202,9 @@ public class Lexico {
 
         analizarLexico(texto, contadores);
 
-        Workbook wb = new XSSFWorkbook();
+        // Libro "en streaming": las filas se van escribiendo a disco y no se guarda todo el libro en memoria
+        // (con programas grandes era lo más lento). Todas las hojas se llenan de arriba hacia abajo.
+        SXSSFWorkbook wb = new SXSSFWorkbook(FILAS_EN_MEMORIA);
         Sheet sheetTokens = wb.createSheet("Tokens");
         Sheet sheetErrores = wb.createSheet("Errores");
         Sheet sheetContadores = wb.createSheet("Contadores");
@@ -239,6 +248,7 @@ public class Lexico {
         try (OutputStream salida = new BufferedOutputStream(new FileOutputStream(NOMBRE_EXCEL))) {
             wb.write(salida);
         } finally {
+            wb.dispose(); // borra los archivos temporales
             wb.close();
         }
     }
@@ -328,15 +338,17 @@ public class Lexico {
         row1.createCell(2).setCellValue("Linea");
         sheetTokens.setColumnWidth(1, 15000);
 
+        CellStyle centrado = wb.createCellStyle();
+        centrado.setAlignment(HorizontalAlignment.CENTER);
+        centrado.setVerticalAlignment(VerticalAlignment.CENTER);
+        String[] encabezadoErrores = {"Estado", "Descripción", "Lexema", "Tipo", "Línea"};
         Row row2 = sheetErrores.createRow(0);
-        row2.createCell(0).setCellValue("Token");
-        row2.createCell(1).setCellValue("Descripcion");
-        row2.createCell(2).setCellValue("Lexema");
-        row2.createCell(3).setCellValue("Tipo de Error");
-        row2.createCell(4).setCellValue("Línea");
-        sheetErrores.setColumnWidth(1, 12000);
-        sheetErrores.setColumnWidth(2, 6000);
-        sheetErrores.setColumnWidth(3, 4000);
+        for (int c = 0; c < encabezadoErrores.length; c++) {
+            Cell cell = row2.createCell(c);
+            cell.setCellStyle(centrado);
+            cell.setCellValue(encabezadoErrores[c]);
+        }
+        sheetErrores.setColumnWidth(1, 90 * 256);
 
         for (int c = 0; c < ANCHOS_CONTADORES.length; c++) {
             if (ANCHOS_CONTADORES[c] > 0) {

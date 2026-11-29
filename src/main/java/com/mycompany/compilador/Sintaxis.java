@@ -15,7 +15,11 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Stack;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
 import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 
@@ -59,7 +63,8 @@ public class Sintaxis {
      * 814 operando, 815 operador, 816 reducir operación, 817 operador de asignación, 818 id de registro,
      * 819 registro de una variable, 820-823 índices de arreglo, 824-828 condiciones, 829-833 operadores
      * unarios, 834-838 switch, 839-845 for, 846/847 return, 848 fin de función, 849-852 llamadas,
-     * 853-856 funciones predefinidas, 857-862 etiquetas y saltos del código intermedio, 864/865 constante con signo.
+     * 853-856 funciones predefinidas, 857-862 etiquetas y saltos del código intermedio, 864/865 constante con signo,
+ * 866-871 Console.read y Console.log (866/871 abrir, 867/870 cerrar argumento, 869 abrir argumento, 868 cerrar).
      */
 
     /** Producciones de la gramática: PRODUCCIONES[n] es el lado derecho de la producción n (vacío = ε). */
@@ -110,7 +115,7 @@ public class Sintaxis {
         {-49, 849, 29, 850, -50}, // 43
         {851, 5, 852, 41}, // 44
         {}, // 45
-        {-7, 5, 30}, // 46
+        {-7, 869, 5, 870, 30}, // 46 (869/870 solo actúan en los argumentos de Console)
         {}, // 47
         {16, 5, 32, 813}, // 48
         {}, // 49
@@ -153,8 +158,8 @@ public class Sintaxis {
         {815, -18, 11, 816, 35}, // 86
         {815, -19, 11, 816, 35}, // 87
         {}, // 88
-        {-96, -49, 5, 30, -50}, // 89
-        {-97, -49, 5, -50}, // 90
+        {-96, -49, 866, 5, 867, 30, -50, 868}, // 89
+        {-97, -49, 871, 5, 867, -50, 868}, // 90
         {-98, -49, 824, 5, 828, -50, 13, 857, 36}, // 91
         {}, // 92
         {-105, -49, 825, 5, 828, -50, 13, 857, 36}, // 93
@@ -262,7 +267,13 @@ public class Sintaxis {
     // Contadores de la hoja Cont-CI por ámbito: 8 tipos de temporal, 9 acciones, 5 etiquetas, DEF y main.
     private Map<Integer, int[]> contadoresCI = new TreeMap<>();
     private int etiquetasIf, etiquetasFor, etiquetasDo, etiquetasWhile, etiquetasSwitch;
-    private Stack<int[]> pilaIfCI = new Stack<>();      // {etiqueta falsa, etiqueta de fin (0 = aún no)}
+    private Stack<int[]> pilaIfCI = new Stack<>();      // {etiqueta falsa (0 = aún no), etiqueta de fin (0 = aún no)}
+    // JF de un elseif cuya etiqueta falsa se numera hasta que termina su cuerpo (por rama del if).
+    private Map<int[], String[]> saltosPendientesIf = new IdentityHashMap<>();
+    // Estilo centrado de las hojas de código intermedio.
+    private CellStyle centrado;
+    // Última fila agregada por emitir (null si no se agregó por haber errores).
+    private String[] ultimaFila;
     private Stack<int[]> pilaWhileCI = new Stack<>();   // {etiqueta de inicio, etiqueta de salida}
     private Stack<Integer> pilaDoCI = new Stack<>();    // etiqueta de inicio
     private Stack<int[]> pilaForCI = new Stack<>();     // {condición, salida, cuerpo, incremento}
@@ -346,7 +357,7 @@ public class Sintaxis {
 
     /** Condición (clave 1010-1013) o uso de un arreglo (id declarado y sus índices). */
     private static class Contexto {
-        static final int CONDICION = 0, ARREGLO = 1, UNARIO = 2, SWITCH = 3, FOR = 4, RETURN = 5, LLAMADA = 6, FUNCION_PREDEFINIDA = 7;
+        static final int CONDICION = 0, ARREGLO = 1, UNARIO = 2, SWITCH = 3, FOR = 4, RETURN = 5, LLAMADA = 6, FUNCION_PREDEFINIDA = 7, CONSOLA = 8;
         static final int FASE_INICIALIZACION = 0, FASE_COMPARACION = 1, FASE_INCREMENTO = 2;
         boolean ladoIzquierdo;
         int tipo = CONDICION;
@@ -461,13 +472,17 @@ public class Sintaxis {
         }
         sheetSemantica3.setColumnWidth(0, 14 * 256);
 
-        //SHEETS DE CÓDIGO INTERMEDIO
-        sheetContCI = wb.createSheet("Cont-CI");
+        //SHEETS DE CÓDIGO INTERMEDIO (primero Cuadruplo y luego Cont-CI); todas sus celdas van centradas
+        centrado = wb.createCellStyle();
+        centrado.setAlignment(HorizontalAlignment.CENTER);
+        centrado.setVerticalAlignment(VerticalAlignment.CENTER);
         sheetCuadruplos = wb.createSheet("Cuadruplo");
+        sheetContCI = wb.createSheet("Cont-CI");
         String[] encabezadoCuadruplos = {"Etiqueta", "Acción", "Val1", "Val2", "Result"};
         Row rowCuadruplos = sheetCuadruplos.createRow(0);
         for(int c = 0; c < encabezadoCuadruplos.length; c++){
-            rowCuadruplos.createCell(c).setCellValue(encabezadoCuadruplos[c]);
+            celdaCentrada(rowCuadruplos, c).setCellValue(encabezadoCuadruplos[c]);
+            sheetCuadruplos.setColumnWidth(c, 14 * 256);
         }
         
     }
@@ -788,7 +803,7 @@ public class Sintaxis {
             case 830: //VERIFICAR ++ O -- (REGLA 7)
                 verificarIncrementoUnario();
                 if(unarioPendiente != null && ultimoIdVerificado != null){
-                    emitir("", unarioPendiente.getNumeroToken() == -1 ? "inc" : "dec", "1", "", ultimoIdVerificado.getLexema());
+                    emitir("", unarioPendiente.getNumeroToken() == -1 ? "inc" : "dec", ultimoIdVerificado.getLexema(), "", "1");
                 }
                 break;
             case 831: case 832: { //ABRIR ! O ~
@@ -992,10 +1007,12 @@ public class Sintaxis {
                             ramas[1] = ++etiquetasIf;
                         }
                         emitir("", "JMP", "", "", "if-E" + ramas[1]);
+                        numerarFalsaPendiente(ramas);
                         if(ramas[0] != ramas[1]){
                             emitir("if-E" + ramas[0], "", "", "", "");
                         }
                     }else{
+                        numerarFalsaPendiente(ramas);
                         if(ramas[0] != ramas[1]){
                             emitir("if-E" + ramas[0], "", "", "", "");
                         }
@@ -1045,6 +1062,36 @@ public class Sintaxis {
                 if(insertandoPrefijo){
                     String conSigno = (accion == 865 ? "-" : "") + lexema;
                     pilaOperandos.push(new Token(tokenActual.getNumeroToken(), conSigno, tokenActual.getLinea()));
+                }
+                break;
+            case 866: case 871: { //ABRIR Console.read / Console.log Y SU PRIMER ARGUMENTO
+                Contexto consola = new Contexto();
+                consola.tipo = Contexto.CONSOLA;
+                consola.operador = accion == 866 ? "Console.read" : "Console.log";
+                consola.linea = tokenActual.getLinea();
+                pilaContextos.push(consola);
+                abrirExpresion(consola, tokenActual.getLinea());
+                break;
+            }
+            case 869: //ABRIR OTRO ARGUMENTO DE Console (en otras listas no hace nada)
+                if(enContexto(Contexto.CONSOLA)){
+                    abrirExpresion(pilaContextos.peek(), tokenActual.getLinea());
+                }
+                break;
+            case 867: case 870: //CERRAR UN ARGUMENTO DE Console
+                if(enContexto(Contexto.CONSOLA)){
+                    cerrarExpresion(pilaContextos.peek());
+                }
+                break;
+            case 868: //CERRAR Console: CALL y sus argumentos, sin valor de salida
+                if(enContexto(Contexto.CONSOLA)){
+                    Contexto consola = pilaContextos.pop();
+                    List<String> argumentos = new ArrayList<>();
+                    for(Expresion argumento: consola.expresiones){
+                        argumentos.add(argumento.resultado == null ? argumento.texto.toString() : argumento.resultado.getLexema());
+                    }
+                    emitir("", "CALL", consola.operador, "", "");
+                    emitirArgumentos(argumentos, "void");
                 }
                 break;
             default:
@@ -1573,8 +1620,11 @@ public class Sintaxis {
                 continue;
             }
 
-            // Solo se puede decidir el rango si el índice es una constante; con ids (x+A) se acepta.
-            Long valor = EvaluadorConstante.evaluar(indice.tokens);
+            // Solo se revisa el rango si el índice es una constante sola (5 o -1). Una expresión (4*25, x+A)
+            // da un temporal cuyo valor no se conoce al compilar, así que se acepta.
+            boolean constanteSola = indice.tokens.size() == 1
+                    || (indice.tokens.size() == 2 && (indice.tokens.get(0).getNumeroToken() == -11 || indice.tokens.get(0).getNumeroToken() == -12));
+            Long valor = constanteSola ? EvaluadorConstante.evaluar(indice.tokens) : null;
             boolean enRango = valor == null || (valor >= 0 && valor < tamaños[i]);
             agregarResultado(indice.linea, 5, 1050, DESC_REGLA5, enRango, indice.texto.toString(), 559, Compatibilidad.nombreTipo(tipo));
         }
@@ -1817,8 +1867,12 @@ public class Sintaxis {
         for(Expresion parametro: funcion.expresiones){
             argumentos.add(parametro.resultado == null ? "" : parametro.resultado.getLexema());
         }
-        emitir("", "CALL", nombre.toLowerCase(), "", "");
-        emitirArgumentos(argumentos, vacia ? "void" : temporal.getLexema());
+        if(funcion.clave == -78){
+            emitir("", "CALL", "CLEAR", "", "void"); // CLEAR no lleva argumentos: una sola fila
+        }else{
+            emitir("", "CALL", nombre.toLowerCase(), "", "");
+            emitirArgumentos(argumentos, vacia ? "void" : temporal.getLexema());
+        }
         String tope = DESC_SALIDA.get(salida);
         String valorSalida = vacia ? "TVoid" : NOMBRES_TEMPORAL[tipoSalida];
         contarFuncion(nombre, true);
@@ -1931,10 +1985,12 @@ public class Sintaxis {
      * error (léxico, sintáctico, de ámbito o semántico) se deja de generar, así la hoja queda cortada ahí.
      */
     private void emitir(String etiqueta, String accion, String valor1, String valor2, String resultado) {
+        ultimaFila = null;
         if(hayErroresPrevios || !listaErrores.isEmpty()){
             return;
         }
-        codigoIntermedio.add(new String[]{etiqueta, accion, valor1, valor2, resultado});
+        ultimaFila = new String[]{etiqueta, accion, valor1, valor2, resultado};
+        codigoIntermedio.add(ultimaFila);
         int[] cuenta = contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24]);
         if(!etiqueta.isEmpty()){
             if(etiqueta.startsWith("if-E")) cuenta[17]++;
@@ -2097,17 +2153,21 @@ public class Sintaxis {
                     break;
                 }
                 int[] ramas = pilaIfCI.peek();
-                int falsa;
                 if(hayMasRamas()){
-                    falsa = ++etiquetasIf;
+                    // La etiqueta falsa se numera al terminar el cuerpo del elseif (después de las de los
+                    // if que tenga adentro); por ahora el JF queda pendiente.
+                    ramas[0] = 0;
+                    emitir("", "JF", operando, "", "");
+                    if(ultimaFila != null){
+                        saltosPendientesIf.put(ramas, ultimaFila);
+                    }
                 }else{
                     if(ramas[1] == 0){
                         ramas[1] = ++etiquetasIf;
                     }
-                    falsa = ramas[1]; // último elseif sin else: si es falso va directo al fin
+                    ramas[0] = ramas[1]; // último elseif sin else: si es falso va directo al fin
+                    emitir("", "JF", operando, "", "if-E" + ramas[0]);
                 }
-                ramas[0] = falsa;
-                emitir("", "JF", operando, "", "if-E" + falsa);
                 break;
             }
             case 1012:
@@ -2123,6 +2183,18 @@ public class Sintaxis {
                 }
                 break;
             default: break;
+        }
+    }
+
+    /** Si la etiqueta falsa del elseif quedó pendiente, le da número ahora y completa su JF. */
+    private void numerarFalsaPendiente(int[] ramas) {
+        if(ramas[0] != 0){
+            return;
+        }
+        ramas[0] = ++etiquetasIf;
+        String[] salto = saltosPendientesIf.remove(ramas);
+        if(salto != null){
+            salto[4] = "if-E" + ramas[0];
         }
     }
 
@@ -2209,7 +2281,7 @@ public class Sintaxis {
         emitir("", "JMP", "", "", "For-E" + cuerpo);
         int incremento = ++etiquetasFor;
         emitir("For-E" + incremento, "", "", "", "");
-        emitir("", "inc", "1", "", indice.getLexema());
+        emitir("", "inc", indice.getLexema(), "", "1");
         emitir("", "JMP", "", "", "For-E" + condicion);
         emitir("For-E" + cuerpo, "", "", "", "");
         Token elemento = nuevoTemporal(Compatibilidad.tipoDeToken(ciclo.valor1.getNumeroToken()), linea);
@@ -2242,38 +2314,60 @@ public class Sintaxis {
         for(String[] cuadruplo: codigoIntermedio){
             Row row = sheetCuadruplos.createRow(++fila);
             for(int c = 0; c < cuadruplo.length; c++){
-                row.createCell(c).setCellValue(cuadruplo[c]);
+                Cell celda = celdaCentrada(row, c);
+                if(esEnteroSinSigno(cuadruplo[c])){
+                    celda.setCellValue(Double.parseDouble(cuadruplo[c])); // las constantes enteras van como número
+                }else{
+                    celda.setCellValue(cuadruplo[c]);
+                }
             }
         }
 
-        String[] columnas = {"Ambitos", "TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean",
-            "Arr", "call", "=", "Op-Rel", "Ope-Log", "Oper-Arit", "op-turno", "JF", "JMP",
-            "if-E", "For-E", "do-E", "Whi-E", "Switch-E", "DEF", "main"};
+        String[] columnas = {"Ámbitos", "TBin", "TDec", "TOct", "THex", "TReal", "TExp", "TCadena", "TBoolean",
+            "ARR", "CALL", "=", "Op-Rel", "Ope-Log", "Oper-Arit", "Op-Turno", "JF", "JMP",
+            "if-E", "For-E", "do-E", "Whi-E", "Switch-E", "DEF", "Main"};
         Row grupos = sheetContCI.createRow(0);
-        grupos.createCell(0).setCellValue("");
-        grupos.createCell(1).setCellValue("Temporales");
-        grupos.createCell(9).setCellValue("Acciones");
-        grupos.createCell(18).setCellValue("Etiquetas");
+        celdaCentrada(grupos, 1).setCellValue("Temporales");
+        celdaCentrada(grupos, 9).setCellValue("Acciones");
+        celdaCentrada(grupos, 18).setCellValue("Etiquetas");
         Row encabezado = sheetContCI.createRow(1);
         for(int c = 0; c < columnas.length; c++){
-            encabezado.createCell(c).setCellValue(columnas[c]);
+            celdaCentrada(encabezado, c).setCellValue(columnas[c]);
         }
         int[] totales = new int[24];
         fila = 1;
         for(int ambito = 0; ambito <= contadorAmbitos; ambito++){
             int[] cuenta = contadoresCI.getOrDefault(ambito, new int[24]);
             Row row = sheetContCI.createRow(++fila);
-            row.createCell(0).setCellValue(ambito);
+            celdaCentrada(row, 0).setCellValue(ambito);
             for(int c = 0; c < 24; c++){
-                row.createCell(c + 1).setCellValue(cuenta[c]);
+                celdaCentrada(row, c + 1).setCellValue(cuenta[c]);
                 totales[c] += cuenta[c];
             }
         }
         Row rowTotales = sheetContCI.createRow(++fila);
-        rowTotales.createCell(0).setCellValue("Totales");
+        celdaCentrada(rowTotales, 0).setCellValue("Totales");
         for(int c = 0; c < 24; c++){
-            rowTotales.createCell(c + 1).setCellValue(totales[c]);
+            celdaCentrada(rowTotales, c + 1).setCellValue(totales[c]);
         }
+    }
+
+    private static boolean esEnteroSinSigno(String texto) {
+        if(texto.isEmpty()){
+            return false;
+        }
+        for(int i = 0; i < texto.length(); i++){
+            if(texto.charAt(i) < '0' || texto.charAt(i) > '9'){
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Cell celdaCentrada(Row row, int columna) {
+        Cell celda = row.createCell(columna);
+        celda.setCellStyle(centrado);
+        return celda;
     }
 
     /** Si el token es un identificador (con prefijo de tipo o sin prefijo). */
