@@ -152,21 +152,6 @@ public class TablaSimbolos {
         return tabla;
     }
 
-    /**
-     * Procedimiento ObtenerTotalesSimbolos (sus primeras 8 columnas). Igual que en el SQL,
-     * Bin, Oct, Hex y Exp siempre van en 0.
-     */
-    public int[] totales() {
-        int[] totales = new int[8];
-        for (Simbolo fila : filas) {
-            int columna = columnaTipo(fila.getTipo());
-            if (columna == 2 || columna == 5 || columna == 7 || columna == 8) {
-                totales[columna - 1]++;
-            }
-        }
-        return totales;
-    }
-
     private static int columnaTipo(String tipo) {
         switch (tipo) {
             case "Binario": return 1;

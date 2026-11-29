@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -270,7 +269,7 @@ public class Sintaxis {
     private Stack<int[]> pilaIfCI = new Stack<>();      // {etiqueta falsa (0 = aún no), etiqueta de fin (0 = aún no)}
     // JF de un elseif cuya etiqueta falsa se numera hasta que termina su cuerpo (por rama del if).
     private Map<int[], String[]> saltosPendientesIf = new IdentityHashMap<>();
-    // Estilo centrado de las hojas de código intermedio.
+    // Estilo centrado de las hojas Ámbito, Semántica 1 y de código intermedio.
     private CellStyle centrado;
     // Última fila agregada por emitir (null si no se agregó por haber errores).
     private String[] ultimaFila;
@@ -291,6 +290,14 @@ public class Sintaxis {
     private Map<String, int[]> contadoresFunciones = new HashMap<>();
     private Map<Integer, int[]> temporalesPorLinea = new TreeMap<>();
     private Map<Integer, List<String>> asignacionesPorLinea = new TreeMap<>();
+    // Hoja "Semántica 1": solo cuentan los temporales del lado derecho de una asignación (entre 812 y 813).
+    private boolean enLadoDerecho;
+    // Destino de la asignación cuando es un elemento de arreglo: "#DL[#Di]" (null = el id solo).
+    private String destinoSemantica;
+    // Operando original (id del arreglo o de la función) que el código intermedio cambió por un temporal.
+    private Map<Token, Token> originalesCI = new IdentityHashMap<>();
+    // Temporales que salen de una operación, función predefinida o ! / ~ (en "Asignaciones" se escribe su tipo).
+    private Set<Token> temporalesGenerados = Collections.newSetFromMap(new IdentityHashMap<>());
 
     // Reglas semánticas (se escriben en las hojas "Semantica 2" al terminar el análisis)
     private static final String DESC_REGLA1 = "La expresión debe ser lógica";
@@ -376,6 +383,10 @@ public class Sintaxis {
 
     public Sintaxis(Workbook wb){
         this.wb = wb;
+        // Estilo centrado de las hojas Ámbito, Semántica 1, Cuadruplo y Cont-CI.
+        centrado = wb.createCellStyle();
+        centrado.setAlignment(HorizontalAlignment.CENTER);
+        centrado.setVerticalAlignment(VerticalAlignment.CENTER);
         pilaAmbitos.add(contadorAmbitos);
         erroresAmbitos.put(contadorAmbitos, 0);
 
@@ -404,18 +415,11 @@ public class Sintaxis {
         //SHEET DE ÁMBITO
         sheetAmbito = wb.createSheet("Ámbito");
         
+        String[] encabezadoAmbito = {"Ambito", "Bin", "Dec", "Oct", "Hex", "Real", "exp", "Cadena", "Boolean", "Errores", "total"};
         Row row3 = sheetAmbito.createRow(0);
-        row3.createCell(0).setCellValue("Ámbito");
-	row3.createCell(1).setCellValue("Bin");
-	row3.createCell(2).setCellValue("Dec");
-        row3.createCell(3).setCellValue("Oct");
-        row3.createCell(4).setCellValue("Hex");
-        row3.createCell(5).setCellValue("Real");
-        row3.createCell(6).setCellValue("Exp");
-        row3.createCell(7).setCellValue("Cadena");
-        row3.createCell(8).setCellValue("Boolean");
-        row3.createCell(9).setCellValue("Errores");
-        row3.createCell(10).setCellValue("Total");
+        for(int c = 0; c < encabezadoAmbito.length; c++){
+            celdaCentrada(row3, c).setCellValue(encabezadoAmbito[c]);
+        }
         
         
         
@@ -442,9 +446,9 @@ public class Sintaxis {
         String[] encabezadoSemantica = {"Linea", "TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean", "TVariant", "Asignaciones", "Errores"};
         Row rowSemantica = sheetSemantica.createRow(0);
         for(int c = 0; c < encabezadoSemantica.length; c++){
-            rowSemantica.createCell(c).setCellValue(encabezadoSemantica[c]);
+            celdaCentrada(rowSemantica, c).setCellValue(encabezadoSemantica[c]);
         }
-        sheetSemantica.setColumnWidth(10, 40 * 256);
+        sheetSemantica.setColumnWidth(10, 30 * 256);
         
         //SHEETS DE SEMÁNTICA 2
         sheetSemantica2Base = wb.createSheet("Semantica 2-Base");
@@ -473,9 +477,6 @@ public class Sintaxis {
         sheetSemantica3.setColumnWidth(0, 14 * 256);
 
         //SHEETS DE CÓDIGO INTERMEDIO (primero Cuadruplo y luego Cont-CI); todas sus celdas van centradas
-        centrado = wb.createCellStyle();
-        centrado.setAlignment(HorizontalAlignment.CENTER);
-        centrado.setVerticalAlignment(VerticalAlignment.CENTER);
         sheetCuadruplos = wb.createSheet("Cuadruplo");
         sheetContCI = wb.createSheet("Cont-CI");
         String[] encabezadoCuadruplos = {"Etiqueta", "Acción", "Val1", "Val2", "Result"};
@@ -681,14 +682,19 @@ public class Sintaxis {
                 // la 1100 y el id conserva el tipo de su prefijo.
                 // Solo la variable de control (la que recibe el valor), no los ids del lado derecho.
                 boolean inicializacion = enInicializacionFor() && !insertandoPrefijo;
-                if(inicializacion && !simboloVisible(lexema)){
-                    declararVariableFor(tokenActual); // la variable de control del for se declara en su ámbito
+                // El for clásico (for (#Di = 0; ...)) siempre declara su variable de control en su ámbito; el for de
+                // cadenas o arreglos (for (#Di : #DL)) solo si no existe.
+                if(inicializacion && (esForClasico() || !simboloVisible(lexema))){
+                    declararVariableFor(tokenActual);
                 }
                 boolean declarado = verificarSimbolo(tokenActual, !inicializacion) || inicializacion;
                 ultimoIdVerificado = tokenActual;
                 ultimoIdDeclarado = declarado;
                 if(!declarado){
                     idsNoDeclarados.add(tokenActual);
+                    if(insertandoPrefijo){
+                        contarTemporal(tokenActual.getLinea(), Compatibilidad.VARIANT); // en Semántica 1 cuenta como TVariant
+                    }
                 }
                 // Un id no declarado (o fuera de ámbito) se trata como Variant para no encadenar errores de tipo.
                 Token operando = declarado ? tokenActual
@@ -700,19 +706,22 @@ public class Sintaxis {
                 }
                 break;
             }
-            case 812: //ACTIVAR ZONA DE INFIJO A PREFIJO
+            case 812: //ACTIVAR ZONA DE INFIJO A PREFIJO (lado derecho de una asignación)
                 insertandoPrefijo = true;
+                enLadoDerecho = true;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 break;
             case 813: //DESACTIVAR ZONA DE INFIJO A POSTFIJO
                 insertandoPrefijo = false;
+                enLadoDerecho = false;
                 if(!pilaOperandos.isEmpty()){
                     Token resultado = pilaOperandos.pop();
                     verificarAsignacion(resultado);
                     emitirAsignacion(resultado);
                 }
                 destinoCI = null;
+                destinoSemantica = null;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 break;
@@ -1104,31 +1113,31 @@ public class Sintaxis {
         return !pilaContextos.isEmpty() && pilaContextos.peek().tipo == tipo;
     }
 
-    /** Hoja "Ámbito": por ámbito los símbolos de cada tipo, sus errores y el total; al final los totales. */
+    /** Hoja "Ámbito": por ámbito los símbolos de cada tipo, sus errores y el total de los tipos; al final la fila Total. */
     private void llenarAmbitos() {
         int numeroAmbitos = contadorAmbitos + 1;
         int[][] arregloTabla = tablaSimbolos.tablaAmbitos(numeroAmbitos);
-        int[] simbolosPorAmbito = new int[numeroAmbitos];
-        for(Simbolo simbolo: tablaSimbolos.getSimbolos()){
-            simbolosPorAmbito[simbolo.getAmbito()]++;
-        }
+        int[] totales = new int[11];
         for(int i = 0; i < numeroAmbitos; i++){
             Row rowAmbito = sheetAmbito.createRow(i + 1);
-            for(int j = 0; j < 9; j++){
-                rowAmbito.createCell(j).setCellValue(arregloTabla[i][j]);
+            celdaCentrada(rowAmbito, 0).setCellValue(String.valueOf(i));
+            int total = 0; // solo los 8 tipos
+            for(int j = 1; j < 9; j++){
+                celdaCentrada(rowAmbito, j).setCellValue(String.valueOf(arregloTabla[i][j]));
+                totales[j] += arregloTabla[i][j];
+                total += arregloTabla[i][j];
             }
-            rowAmbito.createCell(9).setCellValue(erroresAmbitos.get(i));
-            rowAmbito.createCell(10).setCellValue(erroresAmbitos.get(i) + simbolosPorAmbito[i]);
+            celdaCentrada(rowAmbito, 9).setCellValue(String.valueOf(erroresAmbitos.get(i)));
+            celdaCentrada(rowAmbito, 10).setCellValue(String.valueOf(total));
+            totales[9] += erroresAmbitos.get(i);
+            totales[10] += total;
         }
 
-        int[] filaTotal = tablaSimbolos.totales();
         Row rowFinal = sheetAmbito.createRow(contadorAmbitos + 2);
-        rowFinal.createCell(0).setCellValue("Totales");
-        for(int j = 0; j < 8; j++){
-            rowFinal.createCell(j + 1).setCellValue(filaTotal[j]);
+        celdaCentrada(rowFinal, 0).setCellValue("Total");
+        for(int j = 1; j < 11; j++){
+            celdaCentrada(rowFinal, j).setCellValue(String.valueOf(totales[j]));
         }
-        rowFinal.createCell(9).setCellValue(erroresAmbitosCont);
-        rowFinal.createCell(10).setCellValue(tablaSimbolos.contar());
     }
 
     /** Hoja "Tabla de Símbolos". */
@@ -1207,13 +1216,14 @@ public class Sintaxis {
     private void llenarSemantica() {
         Map<Integer, Integer> erroresPorLinea = new TreeMap<>();
         for(Error error: listaErrores){
-            if(error.getTipoError().equals("Semántica 1")){
+            // Errores de tipos en operaciones y asignaciones incompatibles (555).
+            if(error.getTipoError().equals("Semántica 1") || error.getNumeroError() == 555){
                 erroresPorLinea.merge(error.getLinea(), 1, Integer::sum);
             }
         }
 
-        TreeSet<Integer> lineas = new TreeSet<>(temporalesPorLinea.keySet());
-        lineas.addAll(asignacionesPorLinea.keySet());
+        // Solo las líneas con asignaciones (o con errores de Semántica 1).
+        TreeSet<Integer> lineas = new TreeSet<>(asignacionesPorLinea.keySet());
         lineas.addAll(erroresPorLinea.keySet());
 
         int[] totalTemporales = new int[9];
@@ -1222,30 +1232,30 @@ public class Sintaxis {
 
         for(int linea: lineas){
             Row row = sheetSemantica.createRow(++fila);
-            row.createCell(0).setCellValue(linea);
+            celdaCentrada(row, 0).setCellValue(linea);
 
             int[] temporales = temporalesPorLinea.getOrDefault(linea, new int[9]);
             for(int i = 0; i < 9; i++){
-                row.createCell(i + 1).setCellValue(temporales[i]);
+                celdaCentrada(row, i + 1).setCellValue(temporales[i]);
                 totalTemporales[i] += temporales[i];
             }
 
-            List<String> asignaciones = asignacionesPorLinea.getOrDefault(linea, new LinkedList<>());
-            row.createCell(10).setCellValue(String.join("; ", asignaciones));
+            List<String> asignaciones = asignacionesPorLinea.getOrDefault(linea, Collections.emptyList());
+            celdaCentrada(row, 10).setCellValue(String.join("; ", asignaciones));
             totalAsignaciones += asignaciones.size();
 
             int errores = erroresPorLinea.getOrDefault(linea, 0);
-            row.createCell(11).setCellValue(errores);
+            celdaCentrada(row, 11).setCellValue(errores);
             totalErrores += errores;
         }
 
         Row rowTotales = sheetSemantica.createRow(++fila);
-        rowTotales.createCell(0).setCellValue("Totales");
+        celdaCentrada(rowTotales, 0).setCellValue("Totales");
         for(int i = 0; i < 9; i++){
-            rowTotales.createCell(i + 1).setCellValue(totalTemporales[i]);
+            celdaCentrada(rowTotales, i + 1).setCellValue(totalTemporales[i]);
         }
-        rowTotales.createCell(10).setCellValue(totalAsignaciones);
-        rowTotales.createCell(11).setCellValue(totalErrores);
+        celdaCentrada(rowTotales, 10).setCellValue(totalAsignaciones);
+        celdaCentrada(rowTotales, 11).setCellValue(totalErrores);
     }
 
     /**
@@ -1256,10 +1266,9 @@ public class Sintaxis {
         int tipoVariable = Compatibilidad.tipoDeToken(tokenAsignado.getNumeroToken());
         int tipoValor = Compatibilidad.tipoDeToken(resultado.getNumeroToken());
         int tipoResultado = tipoValor;
-        asignacionesPorLinea.computeIfAbsent(tokenAsignado.getLinea(), k -> new LinkedList<>())
-                .add(tokenAsignado.getLexema() + " -> " + Compatibilidad.nombreTipo(tipoValor));
-        // La asignación cuenta como un temporal Variant en la hoja "Semántica 1".
-        temporalesPorLinea.computeIfAbsent(tokenAsignado.getLinea(), k -> new int[9])[Compatibilidad.VARIANT]++;
+        String destino = destinoSemantica != null ? destinoSemantica : tokenAsignado.getLexema();
+        asignacionesPorLinea.computeIfAbsent(tokenAsignado.getLinea(), k -> new ArrayList<>())
+                .add(destino + " -> " + textoValor(resultado));
 
         // Clave 1080: en la inicialización de un for solo se revisa que id y expresión sean enteros.
         if(enInicializacionFor()){
@@ -1376,6 +1385,7 @@ public class Sintaxis {
                 unario.operador + "(" + expresion.texto + ")", negacion ? 563 : 564, Compatibilidad.nombreTipo(tipo));
         int tipoResultado = negacion ? 7 : tipo;
         Token temporal = nuevoTemporal(tipoResultado, expresion.linea);
+        contarTemporal(expresion.linea, tipoResultado);
         emitir("", unario.operador, expresion.resultado.getLexema(), "", temporal.getLexema());
         if(insertandoPrefijo){
             pilaOperandos.push(temporal);
@@ -1861,7 +1871,7 @@ public class Sintaxis {
             temporal = new Token(Compatibilidad.tokenTemporal(Compatibilidad.VARIANT), "TVoid", linea);
         }else{
             temporal = nuevoTemporal(tipoSalida, linea);
-            temporalesPorLinea.computeIfAbsent(linea, k -> new int[9])[tipoSalida]++;
+            contarTemporal(linea, tipoSalida);
         }
         List<String> argumentos = new ArrayList<>();
         for(Expresion parametro: funcion.expresiones){
@@ -2033,7 +2043,34 @@ public class Sintaxis {
         if(!hayErroresPrevios && listaErrores.isEmpty() && tipo < 8){
             contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24])[tipo]++;
         }
-        return new Token(Compatibilidad.tokenTemporal(tipo), nombre, linea);
+        Token temporal = new Token(Compatibilidad.tokenTemporal(tipo), nombre, linea);
+        temporalesGenerados.add(temporal);
+        return temporal;
+    }
+
+    /** Cuenta un temporal en la hoja "Semántica 1", solo si es parte del lado derecho de una asignación. */
+    private void contarTemporal(int linea, int tipo) {
+        if(enLadoDerecho){
+            temporalesPorLinea.computeIfAbsent(linea, k -> new int[9])[tipo]++;
+        }
+    }
+
+    /**
+     * Valor de una asignación en la hoja "Semántica 1": el tipo si es el temporal de una operación o función
+     * predefinida (TDec, Texp...); si no, el operando tal cual (id, constante, arreglo o función de usuario).
+     */
+    private String textoValor(Token resultado) {
+        Token original = originalesCI.getOrDefault(resultado, resultado);
+        if(temporalesGenerados.contains(original)){
+            return Compatibilidad.nombreTipo(Compatibilidad.tipoDeToken(original.getNumeroToken()));
+        }
+        return original.getLexema();
+    }
+
+    /** Si el for que se está leyendo es clásico (for (#Di = 0; ...)) y no de cadenas o arreglos (for (#Di : x)). */
+    private boolean esForClasico() {
+        int siguiente = posicionToken + 1;
+        return siguiente >= tokensPendientes.size() || tokensPendientes.get(siguiente).getNumeroToken() != -10;
     }
 
     private static boolean esTemporal(Token token) {
@@ -2101,8 +2138,13 @@ public class Sintaxis {
         emitirArgumentos(indices, elemento.getLexema());
         if(uso.ladoIzquierdo){
             destinoCI = elemento.getLexema();
+            List<String> textos = new ArrayList<>();
+            for(Expresion indice: uso.expresiones){
+                textos.add(indice.texto.toString());
+            }
+            destinoSemantica = nombre + "[" + String.join(",", textos) + "]";
         }else if(insertandoPrefijo && !pilaOperandos.isEmpty() && pilaOperandos.peek().getLexema().equals(nombre)){
-            pilaOperandos.pop();
+            originalesCI.put(elemento, pilaOperandos.pop());
             pilaOperandos.push(elemento);
         }
     }
@@ -2123,8 +2165,9 @@ public class Sintaxis {
         emitirArgumentos(argumentos, procedimiento ? "void" : "TD" + nombre);
         if(funcion != null && !procedimiento && insertandoPrefijo && !pilaOperandos.isEmpty()
                 && pilaOperandos.peek().getLexema().equals(nombre)){
-            pilaOperandos.pop();
-            pilaOperandos.push(new Token(Compatibilidad.tokenTemporal(funcion.tipo), "TD" + nombre, llamada.arreglo.getLinea()));
+            Token retorno = new Token(Compatibilidad.tokenTemporal(funcion.tipo), "TD" + nombre, llamada.arreglo.getLinea());
+            originalesCI.put(retorno, pilaOperandos.pop());
+            pilaOperandos.push(retorno);
         }
     }
 
@@ -2447,7 +2490,7 @@ public class Sintaxis {
         }
 
         Token temporal = nuevoTemporal(tipo, operador.getLinea());
-        temporalesPorLinea.computeIfAbsent(operador.getLinea(), k -> new int[9])[tipo]++;
+        contarTemporal(operador.getLinea(), tipo);
         emitir("", operador.getLexema(), izquierdo.getLexema(), derecho.getLexema(), temporal.getLexema());
         return temporal;
     }
