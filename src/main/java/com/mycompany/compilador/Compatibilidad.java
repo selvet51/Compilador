@@ -24,12 +24,14 @@ public class Compatibilidad {
     private static final String[] NOMBRES = {"Bin", "Dec", "Oct", "Hex", "Real", "Exp", "Cad", "Bool", "Var"};
     private static final int[] TOKEN_TEMPORAL = {-110, -111, -112, -113, -114, -115, -116, -117, -118};
 
-    static private int numTipos = 9;
-    static private int numFilas = NOMBRES_TABLAS.length * numTipos;
-    static private int numColumnas = 11;
-    static private String[][] matriz = new String[numFilas][numColumnas];
+    private static final int NUM_TIPOS = 9;
 
-    public Compatibilidad() {
+    /** Matriz ya convertida a enteros: [tabla * 9 + izquierdo][derecho]. Se lee una sola vez por ejecución. */
+    private static final int[][] MATRIZ = cargar();
+
+    private static int[][] cargar() {
+        int numFilas = NOMBRES_TABLAS.length * NUM_TIPOS;
+        String[][] filas = new String[numFilas][];
         int i = 0;
         try (BufferedReader reader = new BufferedReader(new FileReader("resources/COMPATIBILIDAD.csv"))) {
             reader.readLine(); // encabezado
@@ -39,26 +41,36 @@ public class Compatibilidad {
                 if (line.isEmpty()) {
                     continue;
                 }
-                matriz[i] = line.split(",");
+                filas[i] = line.split(",");
                 i++;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-
         // Si alguien cambia el orden de las tablas en el CSV, se avisa en lugar de leer mal.
         for (int tabla = 0; tabla < NOMBRES_TABLAS.length; tabla++) {
-            String[] fila = matriz[tabla * numTipos];
+            String[] fila = filas[tabla * NUM_TIPOS];
             if (fila == null || !NOMBRES_TABLAS[tabla].equals(fila[0].trim())) {
-                System.out.println("COMPATIBILIDAD.csv: se esperaba la tabla " + NOMBRES_TABLAS[tabla]
-                        + " en la fila " + (tabla * numTipos + 2) + " del archivo.");
+                System.err.println("COMPATIBILIDAD.csv: se esperaba la tabla " + NOMBRES_TABLAS[tabla]
+                        + " en la fila " + (tabla * NUM_TIPOS + 2) + " del archivo.");
             }
         }
+        int[][] matriz = new int[numFilas][];
+        for (int f = 0; f < numFilas; f++) {
+            if (filas[f] == null) {
+                continue;
+            }
+            matriz[f] = new int[NUM_TIPOS];
+            for (int derecho = 0; derecho < NUM_TIPOS; derecho++) {
+                matriz[f][derecho] = Integer.parseInt(filas[f][2 + derecho].trim());
+            }
+        }
+        return matriz;
     }
 
     /** Valor crudo de la matriz para (tabla, izquierdo, derecho). */
     public int consultar(int tabla, int izquierdo, int derecho) {
-        return Integer.parseInt(matriz[tabla * numTipos + izquierdo][2 + derecho].trim());
+        return MATRIZ[tabla * NUM_TIPOS + izquierdo][derecho];
     }
 
     /** Tabla que le toca a un operador, o -1 si no hay tabla para él. */
@@ -118,9 +130,10 @@ public class Compatibilidad {
 
     /** Nombre del tipo como aparece en la hoja "Semántica 1": TBin, TDec, ... TVariant. */
     public static String nombreTipo(int tipo) {
-        String[] columnas = {"TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean", "TVariant"};
-        return columnas[tipo];
+        return NOMBRES_TIPO[tipo];
     }
+
+    private static final String[] NOMBRES_TIPO = {"TBin", "TDec", "TOct", "THex", "TReal", "Texp", "TCadena", "TBoolean", "TVariant"};
 
     public static int tokenTemporal(int tipo) {
         return TOKEN_TEMPORAL[tipo];

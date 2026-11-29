@@ -1,13 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.compilador;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.FileReader;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,7 +15,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.Stack;
-import javax.swing.JOptionPane;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -31,47 +24,233 @@ import org.apache.poi.ss.usermodel.Workbook;
  * @author selvet
  */
 public class Sintaxis {
-    
-    private ConexionDB conexionDB;
-    private boolean enArreglo = false;
+
+    // ===== Tablas que no cambian: se preparan una sola vez por ejecución =====
+
+    /** Matriz sintáctica (resources/Matriz Sintaxis.csv) ya convertida a enteros: [no terminal - 1][columna - 1]. */
+    private static final int[][] MATRIZ = cargarMatriz();
+
+    /** Columna de la matriz sintáctica para cada token (índice = -numeroToken; 0 = el token no tiene columna). */
+    private static final int[] COLUMNA = new int[1000];
+
+    private static int[][] cargarMatriz() {
+        List<int[]> filas = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader("resources/Matriz Sintaxis.csv"))) {
+            String linea;
+            while ((linea = reader.readLine()) != null) {
+                String[] celdas = linea.split(",");
+                int[] fila = new int[celdas.length];
+                for (int i = 0; i < celdas.length; i++) {
+                    fila[i] = Integer.parseInt(celdas[i].trim());
+                }
+                filas.add(fila);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return filas.toArray(new int[0][]);
+    }
+
+    /*
+     * Acciones semánticas que van en la pila sintáctica (números 800 en adelante):
+     * 800/801 cerrar/abrir zona de declaración, 802/803 abrir/cerrar ámbito, 804 insertar variable,
+     * 805 salida de arreglo, 806 contar dimensión, 807 insertar constante, 808 insertar función,
+     * 809 insertar parámetro, 810 fin de parámetros, 811 verificar id, 812/813 iniciar/terminar expresión,
+     * 814 operando, 815 operador, 816 reducir operación, 817 operador de asignación, 818 id de registro,
+     * 819 registro de una variable, 820-823 índices de arreglo, 824-828 condiciones, 829-833 operadores
+     * unarios, 834-838 switch, 839-845 for, 846/847 return, 848 fin de función, 849-852 llamadas,
+     * 853-856 funciones predefinidas.
+     */
+
+    /** Producciones de la gramática: PRODUCCIONES[n] es el lado derecho de la producción n (vacío = ε). */
+    private static final int[][] PRODUCCIONES = {
+        null, // no hay producción 0
+        {17, -77, -49, -50, -45, 800, 13, 18, 801, -46}, // 1
+        {}, // 2
+        {-73, 818, -60, 802, -45, 809, -60, 19, 810, -46, 803, 17}, // 3
+        {}, // 4
+        {-7, 809, -60, 19}, // 5
+        {-74, 20, 804, -60, 22, 23, 813, -9, 17}, // 6
+        {}, // 7
+        {-73, 819, -60}, // 8
+        {}, // 9
+        {-7, 806, -55, 21}, // 10
+        {}, // 11
+        {-47, 806, -55, 21, 805, -48}, // 12
+        {}, // 13
+        {-7, 20, 804, -60, 22, 23}, // 14
+        {-75, 808, -60, 802, 2, 1, 803, 848, 813, -9, 17}, // 15
+        {807, -60, -33, 814, 4, 24, 813, -9, 17}, // 16
+        {}, // 17
+        {-7, 807, -60, -33, 814, 4, 24}, // 18
+        {}, // 19
+        {813, -9, 13, 18}, // 20
+        {-49, 809, -60, 19, 810, -50}, // 21
+        {12, 25}, // 22
+        {}, // 23
+        {815, -20, 12, 816, 25}, // 24
+        {815, -23, 12, 816, 25}, // 25
+        {815, -22, 12, 816, 25}, // 26
+        {815, -25, 12, 816, 25}, // 27
+        {815, -24, 12, 816, 25}, // 28
+        {815, -21, 12, 816, 25}, // 29
+        {8}, // 30
+        {815, -11, 8}, // 31
+        {815, -12, 8}, // 32
+        {6, 26}, // 33
+        {}, // 34
+        {815, -31, 6, 816, 26}, // 35
+        {815, -4, 6, 816, 26}, // 36
+        {3, 27}, // 37
+        {}, // 38
+        {815, -30, 3, 816, 27}, // 39
+        {815, -5, 3, 816, 27}, // 40
+        {814, 4}, // 41
+        {811, -60, 28}, // 42
+        {-49, 849, 29, 850, -50}, // 43
+        {851, 5, 852, 41}, // 44
+        {}, // 45
+        {-7, 5, 30}, // 46
+        {}, // 47
+        {16, 5, 32, 813}, // 48
+        {}, // 49
+        {14, 31}, // 50
+        {}, // 51
+        {16, 5, 32, 813}, // 52
+        {}, // 53
+        {-32, 5, -10, 5}, // 54
+        {829, -1, 811, -60, 830, 28}, // 55
+        {829, -2, 811, -60, 830, 28}, // 56
+        {-49, 5, -50}, // 57
+        {-29, -49, 831, 5, 833, -50}, // 58
+        {-3, -49, 832, 5, 833, -50}, // 59
+        {15}, // 60
+        {-58}, // 61
+        {-53}, // 62
+        {9}, // 63
+        {-69}, // 64
+        {-70}, // 65
+        {-59}, // 66
+        {-71}, // 67
+        {-54}, // 68
+        {-55}, // 69
+        {-56}, // 70
+        {-57}, // 71
+        {7, 33}, // 72
+        {}, // 73
+        {815, -6, 7, 816, 33}, // 74
+        {10, 34}, // 75
+        {}, // 76
+        {815, -13, 10, 816, 34}, // 77
+        {815, -14, 10, 816, 34}, // 78
+        {815, -72, 10, 816, 34}, // 79
+        {815, -15, 10, 816, 34}, // 80
+        {11, 35}, // 81
+        {}, // 82
+        {815, -12, 11, 816, 35}, // 83
+        {815, -11, 11, 816, 35}, // 84
+        {815, -17, 11, 816, 35}, // 85
+        {815, -18, 11, 816, 35}, // 86
+        {815, -19, 11, 816, 35}, // 87
+        {}, // 88
+        {-96, -49, 5, 30, -50}, // 89
+        {-97, -49, 5, -50}, // 90
+        {-98, -49, 824, 5, 828, -50, 13, 36}, // 91
+        {}, // 92
+        {-105, -49, 825, 5, 828, -50, 13, 36}, // 93
+        {-104, 13}, // 94
+        {5}, // 95
+        {-45, 13, 18, -46}, // 96
+        {-99, -49, 826, 5, 828, -50, 13}, // 97
+        {-100, 13, -99, -49, 827, 5, 828, -50}, // 98
+        {-101, 846, 5, 847}, // 99
+        {-102, -49, 802, 839, 5, 30, 37, -50, 13, 803}, // 100
+        {-10, 840, 5, 841}, // 101
+        {813, -9, 842, 13, 843, 813, -9, 844, 5, 813, 845, 30}, // 102
+        {-103, -49, 834, 5, 835, -50, -45, -108, 836, 5, 837, -10, 13, 38, 838, -46}, // 103
+        {813, -9, 13, 38}, // 104
+        {-106, 39}, // 105
+        {}, // 106
+        {-107, -10, 13, 18}, // 107
+        {-108, 836, 5, 837, -10, 13, 38}, // 108
+        {820, -47, 822, 5, 823, 40, -48, 821}, // 109
+        {853, -78, 856}, // 110
+        {853, -79, -49, 854, 5, 855, -50, 856}, // 111
+        {853, -80, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 112
+        {853, -81, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 113
+        {853, -82, -49, 854, 5, 855, -50, 856}, // 114
+        {853, -83, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 115
+        {853, -84, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 116
+        {853, -85, -49, 854, 5, 855, -7, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 117
+        {853, -86, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856}, // 118
+        {853, -87, -49, 854, 5, 855, -50, 856}, // 119
+        {853, -88, -49, 854, 5, 855, -50, 856}, // 120
+        {853, -89, -49, 854, 5, 855, -50, 856}, // 121
+        {853, -90, -49, 854, 5, 855, -50, 856}, // 122
+        {853, -91, -49, 854, 5, 855, -50, 856}, // 123
+        {853, -92, -49, 854, 5, 855, -50, 856}, // 124
+        {853, -93, -49, 854, 5, 855, -50, 856}, // 125
+        {853, -94, -49, 854, 5, 855, -50, 856}, // 126
+        {853, -95, -49, 854, 5, 855, -50, 856}, // 127
+        {817, -33, 812}, // 128
+        {817, -34, 812}, // 129
+        {817, -35, 812}, // 130
+        {817, -37, 812}, // 131
+        {817, -36, 812}, // 132
+        {-7, 822, 5, 823, 40}, // 133
+        {}, // 134
+        {-7, 851, 5, 852, 41}, // 135
+        {}, // 136
+    };
+
+    static {
+        // {token, columna}: los ids con cualquier prefijo (y los de registro) comparten la columna 4.
+        int[][] columnas = {
+            {-73, 1}, {-74, 2}, {-75, 3}, {-60, 4}, {-61, 4}, {-62, 4}, {-63, 4}, {-64, 4},
+            {-65, 4}, {-66, 4}, {-67, 4}, {-109, 4}, {-77, 5}, {-49, 6}, {-50, 7}, {-11, 8},
+            {-12, 9}, {-58, 10}, {-53, 11}, {-69, 12}, {-70, 13}, {-59, 14}, {-71, 15}, {-54, 16},
+            {-55, 17}, {-56, 18}, {-57, 19}, {-1, 20}, {-2, 21}, {-29, 22}, {-3, 23}, {-78, 24},
+            {-79, 25}, {-80, 26}, {-81, 27}, {-82, 28}, {-83, 29}, {-84, 30}, {-85, 31}, {-86, 32},
+            {-87, 33}, {-88, 34}, {-89, 35}, {-90, 36}, {-91, 37}, {-92, 38}, {-93, 39}, {-94, 40},
+            {-95, 41}, {-96, 42}, {-97, 43}, {-98, 44}, {-45, 45}, {-46, 46}, {-99, 47}, {-100, 48},
+            {-101, 49}, {-102, 50}, {-103, 51}, {-104, 52}, {-105, 53}, {-106, 54}, {-10, 55}, {-9, 56},
+            {-47, 57}, {-48, 58}, {-33, 59}, {-34, 60}, {-35, 61}, {-37, 62}, {-36, 63}, {-7, 64},
+            {-20, 65}, {-23, 66}, {-22, 67}, {-25, 68}, {-24, 69}, {-21, 70}, {-30, 71}, {-5, 72},
+            {-31, 73}, {-4, 74}, {-32, 75}, {-6, 76}, {-13, 77}, {-14, 78}, {-72, 79}, {-15, 80},
+            {-17, 81}, {-18, 82}, {-19, 83}, {-107, 84}, {-108, 85}, {-999, 86},
+        };
+        for(int[] par: columnas){
+            COLUMNA[-par[0]] = par[1];
+        }
+    }
+
+    private final TablaSimbolos tablaSimbolos = new TablaSimbolos();
     private int numeroDimensiones = 0, numeroDeParametros = 0;
     private String tamañoArreglo;
-    private String ultimaVar, ultimaConst, ultimaFunc, ultimoPar;
+    private String ultimaVar, ultimaFunc;
     private String registroDeVar;
     private int enIndice = 0;
-    private HashMap<Integer, List<Integer>> producciones;
-    private HashMap<Integer, String> valorNoTerminales;
-    private HashMap<Integer, String> valorTokens;
-    private HashMap<Integer, Integer> valorColumna;
-    private BufferedReader reader = null;
-    //private BufferedWriter areasWriter = null;
 
-    private String line = "";
-    private boolean declaracion = true, ejecucion = false;
-    static private int numFilas = 41;
-    static private int numColumnas = 86;
-    static private String[][] matriz = new String[numFilas][numColumnas];
-    private Stack<Integer> pilaSintactica, pilaAmbitos;
+    private Stack<Integer> pilaSintactica = new Stack<>(), pilaAmbitos = new Stack<>();
     private int contadorAmbitos;
-    private LinkedList<Integer> listaNoTokens;
-    private LinkedList<Error> listaErrores;
-    private List<Integer> ambitos, totales;
+    private List<Error> listaErrores = new ArrayList<>();
+    private List<Integer> ambitos;
     private int erroresAmbitosCont;
-    
+    /** Si el análisis se detuvo antes de terminar (error de fuerza bruta o se acabaron los tokens). */
+    private boolean detenida;
+
     private boolean insertandoPrefijo = false;
-    private Stack<Token> pilaPrefijo, pilaOperadores;
-    private Stack<Token> pilaOperandos;
-    private Compatibilidad compatibilidad;
+    private Stack<Token> pilaOperadores = new Stack<>();
+    private Stack<Token> pilaOperandos = new Stack<>();
+    private final Compatibilidad compatibilidad = new Compatibilidad();
     private int[] contadoresTemporales = new int[9];
-    private List<String> cuadruplos = new LinkedList<>();
+    private List<String> cuadruplos = new ArrayList<>();
     Token tokenAsignado, tokenIgual;
-    
-    private HashMap<Integer, Integer> erroresAmbitos;
-    
-    
+
+    private HashMap<Integer, Integer> erroresAmbitos = new HashMap<>();
+
     private Workbook wb;
     private Sheet sheetSintaxis;
-    private Sheet sheetErrores;
     private Sheet sheetAmbito;
     private Sheet sheetSimbolos;
     private Sheet sheetSemantica;
@@ -108,7 +287,7 @@ public class Sintaxis {
     private static final String DESC_1150 = "La cantidad de parámetros debe ser igual a la declarada";
     private static final String DESC_1160 = "El tipo del parámetro debe ser igual al declarado";
     
-    private List<ResultadoRegla> resultadosReglas = new LinkedList<>();
+    private List<ResultadoRegla> resultadosReglas = new ArrayList<>();
     // Tamaños por dimensión de cada variable declarada, con clave "ámbito|lexema" (int[0] si no es arreglo).
     private Map<String, int[]> arreglosDeclarados = new HashMap<>();
     private String claveVarDeclarada;
@@ -135,7 +314,7 @@ public class Sintaxis {
     /** Una expresión que se evalúa aparte: una condición o un índice de arreglo. */
     private static class Expresion {
         int linea;
-        List<Token> tokens = new LinkedList<>();
+        List<Token> tokens = new ArrayList<>();
         StringBuilder texto = new StringBuilder();
         Token resultado;
         boolean aislada;
@@ -158,519 +337,15 @@ public class Sintaxis {
         Token arreglo;
         boolean declarado;
         Expresion actual;
-        List<Expresion> expresiones = new LinkedList<>();
+        List<Expresion> expresiones = new ArrayList<>();
     }
 
-    
-    private int contPROGRAMA = 0, contLISTADEPARAMETROS = 0, contEXP_PAS = 0, contDECLARACIONCONSTANTES = 0, contOR = 0, contAND = 0, contFACTOR = 0, contCONSTSINSIGNO = 0, contCONSTNUMERICA = 0,
-                contELEVACION = 0, contTERMINOPASCAL = 0, contSIMPLEPASCAL = 0, contSTATU = 0, contARR = 0, contFUNCION = 0, contASIG = 0;
-    
-    
-    
-    
-    public Sintaxis(Workbook wb, Sheet sheetErrores){
-        int i = 0;
+
+    public Sintaxis(Workbook wb){
         this.wb = wb;
-        this.sheetErrores = sheetErrores;
-
-        try {
-            reader = new BufferedReader(new FileReader("resources/Matriz Sintaxis.csv"));
-            while((line = reader.readLine()) != null){
-            	matriz[i] = line.split(",");
-            	i++;
-            }
-            
-
-
-        	
-        } catch (Exception e) {
-            e.printStackTrace();
-        }finally {
-        try {
-            reader.close();
-	} catch (IOException e) {
-		// TODO Auto-generated catch block
-		e.printStackTrace();
-		}
-        }
-        
-        erroresAmbitos = new HashMap<>();
-        erroresAmbitosCont = 0;
-        listaErrores = new LinkedList<>();
-        totales = new LinkedList<>();
-        
-        valorTokens = new HashMap<>();
-        
-        conexionDB = new ConexionDB();
-        conexionDB.conectar();
-        
-        if(conexionDB.borrarTodo()){
-            System.out.println("Se han borrado todos los símbolos previos.");
-        }
-        
-        //DEBUGGING
-        
-        valorTokens.put(-1, "++");
-        valorTokens.put(-2, "--");
-        valorTokens.put(-3, "~");
-        valorTokens.put(-4, "|");
-        valorTokens.put(-5, "&");
-        valorTokens.put(-6, "^");
-        valorTokens.put(-7, ",");
-        valorTokens.put(-9, ";");
-        valorTokens.put(-10, ":");
-        valorTokens.put(-11, "+");
-        valorTokens.put(-12, "-");
-        valorTokens.put(-13, "*");
-        valorTokens.put(-14, "/");
-        valorTokens.put(-15, "%");
-        valorTokens.put(-17, "<<");
-        valorTokens.put(-18, ">>");
-        valorTokens.put(-19, ">>>");
-        valorTokens.put(-20, "<");
-        valorTokens.put(-21, ">");
-        valorTokens.put(-22, "<=");
-        valorTokens.put(-23, ">=");
-        valorTokens.put(-24, "==");
-        valorTokens.put(-25, "!=");
-        valorTokens.put(-29, "!");
-        valorTokens.put(-30, "&&");
-        valorTokens.put(-31, "||");
-        valorTokens.put(-32, "?");
-        valorTokens.put(-33, "=");
-        valorTokens.put(-34, "+=");
-        valorTokens.put(-35, "-=");
-        valorTokens.put(-36, "*=");
-        valorTokens.put(-37, "/=");
-        valorTokens.put(-45, "{");
-        valorTokens.put(-46, "}");
-        valorTokens.put(-47, "[");
-        valorTokens.put(-48, "]");
-        valorTokens.put(-49, "(");
-        valorTokens.put(-50, ")");
-        valorTokens.put(-53, "Const cadena");
-        valorTokens.put(-54, "Binario");
-        valorTokens.put(-55, "Const Decimal");
-        valorTokens.put(-56, "Const Octal");
-        valorTokens.put(-57, "Const Hexadecimal");
-        valorTokens.put(-58, "Const Real");
-        valorTokens.put(-59, "Const Exponencial");
-        valorTokens.put(-60, "id");
-        valorTokens.put(-61, "Id Binario");
-        valorTokens.put(-62, "Id Decimal");
-        valorTokens.put(-63, "Id Octal");
-        valorTokens.put(-64, "Id Hexadecimal");
-        valorTokens.put(-65, "Id Real");
-        valorTokens.put(-66, "Id Exponencial");
-        valorTokens.put(-67, "Id Booleano");
-        valorTokens.put(-68, "Palabra Reservada");
-        valorTokens.put(-69, "true");
-        valorTokens.put(-70, "false");
-        valorTokens.put(-71, "null");
-        valorTokens.put(-72, "#");
-        valorTokens.put(-73, "reg");
-        valorTokens.put(-74, "var");
-        valorTokens.put(-75, "def");
-        valorTokens.put(-77, "main");
-        valorTokens.put(-78, "CLEAR");
-        valorTokens.put(-79, "SQRT");
-        valorTokens.put(-80, "POW");
-        valorTokens.put(-81, "SQRTV");
-        valorTokens.put(-82, "STRLEN");
-        valorTokens.put(-83, "concat");
-        valorTokens.put(-84, "copy");
-        valorTokens.put(-85, "val");
-        valorTokens.put(-86, "str");
-        valorTokens.put(-87, "sin");
-        valorTokens.put(-88, "cos");
-        valorTokens.put(-89, "tan");
-        valorTokens.put(-90, "chr");
-        valorTokens.put(-91, "pred");
-        valorTokens.put(-92, "succ");
-        valorTokens.put(-93, "inc");
-        valorTokens.put(-94, "dec");
-        valorTokens.put(-95, "sqr");
-        valorTokens.put(-96, "Console.read");
-        valorTokens.put(-97, "Console.log");
-        valorTokens.put(-98, "if");
-        valorTokens.put(-99, "while");
-        valorTokens.put(-100, "do");
-        valorTokens.put(-101, "return");
-        valorTokens.put(-102, "for");
-        valorTokens.put(-103, "switch");
-        valorTokens.put(-104, "else");
-        valorTokens.put(-105, "elseif");
-        valorTokens.put(-106, "break");
-        valorTokens.put(-107, "default");
-        valorTokens.put(-108, "case");
-        valorTokens.put(-109, "registro");
-        
-        
-        valorTokens.put(-110, "Temporal Binario");
-        valorTokens.put(-111, "Temporal Decimal");
-        valorTokens.put(-112, "Temporal Octal");
-        valorTokens.put(-113, "Temporal Hexadecimal");
-        valorTokens.put(-114, "Temporal Real");
-        valorTokens.put(-115, "Temporal Exponencial");
-        valorTokens.put(-116, "Temporal Cadena");
-        valorTokens.put(-117, "Temporal Booleano");
-        valorTokens.put(-118, "Temporal Variant");
-        valorTokens.put(-999, "$");
-        
-        valorNoTerminales = new HashMap<>();
-        
-        
-        //DEBUGGING
-        valorNoTerminales.put(1, "PROGRAMA");
-        valorNoTerminales.put(2, "LISTA DE PARAMETROS");
-        valorNoTerminales.put(3, "EXP PAS");
-        valorNoTerminales.put(4, "DECLARACIÓN CONSTANTES");
-        valorNoTerminales.put(5, "OR");
-        valorNoTerminales.put(6, "AND");
-        valorNoTerminales.put(7, "FACTOR");
-        valorNoTerminales.put(8, "CONST S/SIGNO");
-        valorNoTerminales.put(9, "CONST NUMERICA");
-        valorNoTerminales.put(10, "ELEVACION");
-        valorNoTerminales.put(11, "TERMINO PASCAL");
-        valorNoTerminales.put(12, "SIMPLE EXP PASCAL");
-        valorNoTerminales.put(13, "STATU");
-        valorNoTerminales.put(14, "ARR");
-        valorNoTerminales.put(15, "FUNCION");
-        valorNoTerminales.put(16, "ASIG");
-        valorNoTerminales.put(17, "A");
-        valorNoTerminales.put(18, "B");
-        valorNoTerminales.put(19, "C");
-        valorNoTerminales.put(20, "D");
-        valorNoTerminales.put(21, "E");
-        valorNoTerminales.put(22, "F");
-        valorNoTerminales.put(23, "G");
-        valorNoTerminales.put(24, "H");
-        valorNoTerminales.put(25, "I");
-        valorNoTerminales.put(26, "K");
-        valorNoTerminales.put(27, "L");
-        valorNoTerminales.put(28, "N");
-        valorNoTerminales.put(29, "O");
-        valorNoTerminales.put(30, "P");
-        valorNoTerminales.put(31, "Q");
-        valorNoTerminales.put(32, "R");
-        valorNoTerminales.put(33, "U");
-        valorNoTerminales.put(34, "V");
-        valorNoTerminales.put(35, "W");
-        valorNoTerminales.put(36, "Y");
-        valorNoTerminales.put(37, "Z");
-        valorNoTerminales.put(38, "A2");
-        valorNoTerminales.put(39, "B2");
-        valorNoTerminales.put(800, "@"); //CERRAR ZONA DECLARACIÓN
-        valorNoTerminales.put(801, "@"); //ABRIR ZONA DECLARACIÓN
-        valorNoTerminales.put(802, "@"); //ABRIR ÁMBITO
-        valorNoTerminales.put(803, "@"); //CERRAR ÁMBITO
-        
-        
-        valorNoTerminales.put(804, "@"); //FINAL DE DECLARACIÓN VAR
-        
-        valorNoTerminales.put(805, "@"); //SALIDA DE ARREGLO
-        valorNoTerminales.put(806, "@"); //CONTADOR DE DIMENSIONES
-        
-        valorNoTerminales.put(807, "@"); //DECLARACIÓN DE CONSTANTES
-        
-        valorNoTerminales.put(808, "@"); //DECLARACIÓN DE FUNCIÓN
-        
-        valorNoTerminales.put(809, "@"); //AÑADIR PARÁMETRO DE FUNCIÓN
-        
-        valorNoTerminales.put(810, "@"); //FINAL DE FUNCIÓN
-        
-        valorNoTerminales.put(811, "@"); //VERIFICACIÓN DE VARIABLE
-        
-        valorNoTerminales.put(812, "@"); //INICIAR PREFIJO A POSTFIJO
-        
-        valorNoTerminales.put(813, "@"); //TERMINAR PREFIJO A POSTFIJO
-        
-        valorNoTerminales.put(814, "@"); //INSERTAR OPERANDO
-        
-        valorNoTerminales.put(815, "@"); //INSERTAR OPERADOR
-        
-        valorNoTerminales.put(816, "@"); //INSERTAR OPERADOR
-        
-        valorNoTerminales.put(817, "@"); //INSERTAR OPERADOR
-
-        valorNoTerminales.put(818, "@"); //INSERTAR ID DE REGISTRO
-
-        valorNoTerminales.put(819, "@"); //VERIFICAR TIPO REGISTRO DE UNA VARIABLE
-
-        valorNoTerminales.put(820, "@"); //ABRIR ÍNDICE DE ARREGLO
-
-        valorNoTerminales.put(821, "@"); //CERRAR ÍNDICE DE ARREGLO
-        
-        
-        //AÑADIR A LA PILA
-        producciones = new HashMap<>();
-        
-        producciones.put(1, Arrays.asList(17, -77, -49, -50, -45, 800, 13, 18, 801, -46));
-        producciones.put(2, Arrays.asList());
-        producciones.put(3, Arrays.asList(-73, 818, -60, 802, -45, 809, -60, 19, 810, -46, 803, 17));
-        producciones.put(4, Arrays.asList());
-        producciones.put(5, Arrays.asList(-7, 809, -60, 19));
-        producciones.put(6, Arrays.asList(-74, 20, 804, -60, 22, 23, 813, -9, 17));
-        producciones.put(7, Arrays.asList());
-        producciones.put(8, Arrays.asList(-73, 819, -60));
-        producciones.put(9, Arrays.asList());
-        producciones.put(10, Arrays.asList(-7, 806, -55, 21));
-        producciones.put(11, Arrays.asList());
-        producciones.put(12, Arrays.asList(-47, 806, -55, 21, 805, -48));
-        producciones.put(13, Arrays.asList());
-        producciones.put(14, Arrays.asList(-7, 20, 804, -60, 22, 23));
-        producciones.put(15, Arrays.asList(-75, 808, -60, 802, 2, 1, 803, 848, 813, -9, 17));
-        producciones.put(16, Arrays.asList(807, -60, -33, 814, 4, 24, 813, -9, 17));
-        producciones.put(17, Arrays.asList());
-        producciones.put(18, Arrays.asList(-7, 807, -60, -33, 814, 4, 24));
-        producciones.put(19, Arrays.asList());
-        producciones.put(20, Arrays.asList(813, -9, 13, 18));
-        producciones.put(21, Arrays.asList(-49, 809, -60, 19, 810, -50));
-        producciones.put(22, Arrays.asList(12, 25));
-        producciones.put(23, Arrays.asList());
-        producciones.put(24, Arrays.asList(815, -20, 12, 816, 25));
-        producciones.put(25, Arrays.asList(815, -23, 12, 816, 25));
-        producciones.put(26, Arrays.asList(815, -22, 12, 816, 25));
-        producciones.put(27, Arrays.asList(815, -25, 12, 816, 25));
-        producciones.put(28, Arrays.asList(815, -24, 12, 816, 25));
-        producciones.put(29, Arrays.asList(815, -21, 12, 816, 25));
-        producciones.put(30, Arrays.asList(8));
-        producciones.put(31, Arrays.asList(815, -11, 8));
-        producciones.put(32, Arrays.asList(815, -12, 8));
-        producciones.put(33, Arrays.asList(6, 26));
-        producciones.put(34, Arrays.asList());
-        producciones.put(35, Arrays.asList(815, -31, 6, 816, 26));
-        producciones.put(36, Arrays.asList(815, -4, 6, 816, 26));
-        producciones.put(37, Arrays.asList(3, 27));
-        producciones.put(38, Arrays.asList());
-        producciones.put(39, Arrays.asList(815, -30, 3, 816, 27));
-        producciones.put(40, Arrays.asList(815, -5, 3, 816, 27));
-        producciones.put(41, Arrays.asList(814, 4));
-        producciones.put(42, Arrays.asList(811, -60, 28));
-        producciones.put(43, Arrays.asList(-49, 849, 29, 850, -50));
-        producciones.put(44, Arrays.asList(851, 5, 852, 41));
-        producciones.put(45, Arrays.asList());
-        producciones.put(46, Arrays.asList(-7, 5, 30));
-        producciones.put(47, Arrays.asList());
-        producciones.put(48, Arrays.asList(16, 5, 32, 813));
-        producciones.put(49, Arrays.asList());
-        producciones.put(50, Arrays.asList(14, 31));
-        producciones.put(51, Arrays.asList());
-        producciones.put(52, Arrays.asList(16, 5, 32, 813));
-        producciones.put(53, Arrays.asList());
-        producciones.put(54, Arrays.asList(-32, 5, -10, 5));
-        producciones.put(55, Arrays.asList(829, -1, 811, -60, 830, 28));
-        producciones.put(56, Arrays.asList(829, -2, 811, -60, 830, 28));
-        producciones.put(57, Arrays.asList(-49, 5, -50));
-        producciones.put(58, Arrays.asList(-29, -49, 831, 5, 833, -50));
-        producciones.put(59, Arrays.asList(-3, -49, 832, 5, 833, -50));
-        producciones.put(60, Arrays.asList(15));
-        producciones.put(61, Arrays.asList(-58));
-        producciones.put(62, Arrays.asList(-53));
-        producciones.put(63, Arrays.asList(9));
-        producciones.put(64, Arrays.asList(-69));
-        producciones.put(65, Arrays.asList(-70));
-        producciones.put(66, Arrays.asList(-59));
-        producciones.put(67, Arrays.asList(-71));
-        producciones.put(68, Arrays.asList(-54));
-        producciones.put(69, Arrays.asList(-55));
-        producciones.put(70, Arrays.asList(-56));
-        producciones.put(71, Arrays.asList(-57));
-        producciones.put(72, Arrays.asList(7, 33));
-        producciones.put(73, Arrays.asList());
-        producciones.put(74, Arrays.asList(815, -6, 7, 816, 33));
-        producciones.put(75, Arrays.asList(10, 34));
-        producciones.put(76, Arrays.asList());
-        producciones.put(77, Arrays.asList(815, -13, 10, 816, 34));
-        producciones.put(78, Arrays.asList(815, -14, 10, 816, 34));
-        producciones.put(79, Arrays.asList(815, -72, 10, 816, 34));
-        producciones.put(80, Arrays.asList(815, -15, 10, 816, 34));
-        producciones.put(81, Arrays.asList(11, 35));
-        producciones.put(82, Arrays.asList());
-        producciones.put(83, Arrays.asList(815, -12, 11, 816, 35));
-        producciones.put(84, Arrays.asList(815, -11, 11, 816, 35));
-        producciones.put(85, Arrays.asList(815, -17, 11, 816, 35));
-        producciones.put(86, Arrays.asList(815, -18, 11, 816, 35));
-        producciones.put(87, Arrays.asList(815, -19, 11, 816, 35));
-        producciones.put(88, Arrays.asList());
-        producciones.put(89, Arrays.asList(-96, -49, 5, 30, -50));
-        producciones.put(90, Arrays.asList(-97, -49, 5, -50));
-        producciones.put(91, Arrays.asList(-98, -49, 824, 5, 828, -50, 13, 36));
-        producciones.put(92, Arrays.asList());
-        producciones.put(93, Arrays.asList(-105, -49, 825, 5, 828, -50, 13, 36));
-        producciones.put(94, Arrays.asList(-104, 13));
-        producciones.put(95, Arrays.asList(5));
-        producciones.put(96, Arrays.asList(-45, 13, 18, -46));
-        producciones.put(97, Arrays.asList(-99, -49, 826, 5, 828, -50, 13));
-        producciones.put(98, Arrays.asList(-100, 13, -99, -49, 827, 5, 828, -50));
-        producciones.put(99, Arrays.asList(-101, 846, 5, 847));
-        producciones.put(100, Arrays.asList(-102, -49, 802, 839, 5, 30, 37, -50, 13, 803));
-        producciones.put(101, Arrays.asList(-10, 840, 5, 841));
-        producciones.put(102, Arrays.asList(813, -9, 842, 13, 843, 813, -9, 844, 5, 813, 845, 30));
-        producciones.put(103, Arrays.asList(-103, -49, 834, 5, 835, -50, -45, -108, 836, 5, 837, -10, 13, 38, 838, -46));
-        producciones.put(104, Arrays.asList(813, -9, 13, 38));
-        producciones.put(105, Arrays.asList(-106, 39));
-        producciones.put(106, Arrays.asList());
-        producciones.put(107, Arrays.asList(-107, -10, 13, 18));
-        producciones.put(108, Arrays.asList(-108, 836, 5, 837, -10, 13, 38));
-        producciones.put(109, Arrays.asList(820, -47, 822, 5, 823, 40, -48, 821));
-        producciones.put(110, Arrays.asList(853, -78, 856));
-        producciones.put(111, Arrays.asList(853, -79, -49, 854, 5, 855, -50, 856));
-        producciones.put(112, Arrays.asList(853, -80, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(113, Arrays.asList(853, -81, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(114, Arrays.asList(853, -82, -49, 854, 5, 855, -50, 856));
-        producciones.put(115, Arrays.asList(853, -83, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(116, Arrays.asList(853, -84, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(117, Arrays.asList(853, -85, -49, 854, 5, 855, -7, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(118, Arrays.asList(853, -86, -49, 854, 5, 855, -7, 854, 5, 855, -50, 856));
-        producciones.put(119, Arrays.asList(853, -87, -49, 854, 5, 855, -50, 856));
-        producciones.put(120, Arrays.asList(853, -88, -49, 854, 5, 855, -50, 856));
-        producciones.put(121, Arrays.asList(853, -89, -49, 854, 5, 855, -50, 856));
-        producciones.put(122, Arrays.asList(853, -90, -49, 854, 5, 855, -50, 856));
-        producciones.put(123, Arrays.asList(853, -91, -49, 854, 5, 855, -50, 856));
-        producciones.put(124, Arrays.asList(853, -92, -49, 854, 5, 855, -50, 856));
-        producciones.put(125, Arrays.asList(853, -93, -49, 854, 5, 855, -50, 856));
-        producciones.put(126, Arrays.asList(853, -94, -49, 854, 5, 855, -50, 856));
-        producciones.put(127, Arrays.asList(853, -95, -49, 854, 5, 855, -50, 856));
-        producciones.put(128, Arrays.asList(817, -33, 812));
-        producciones.put(129, Arrays.asList(817, -34, 812));
-        producciones.put(130, Arrays.asList(817, -35, 812));
-        producciones.put(131, Arrays.asList(817, -37, 812));
-        producciones.put(132, Arrays.asList(817, -36, 812));
-        producciones.put(133, Arrays.asList(-7, 822, 5, 823, 40));
-        producciones.put(134, Arrays.asList());
-        producciones.put(135, Arrays.asList(-7, 851, 5, 852, 41));
-        producciones.put(136, Arrays.asList());
-        
-        /*System.out.println("PRODUCCIONES");
-        
-        for(int j = 1; j <= 132; j++){
-            List<Integer> prod = producciones.get(j);
-            
-            if(!prod.isEmpty()){
-                System.out.print(j + " -> [");
-            for(int valor: prod){
-                if(valor < 0){
-                    System.out.print(" " + valorTokens.get(valor) + " ");
-                }else{
-                    System.out.print(" " + valorNoTerminales.get(valor) + " ");
-                }
-            }
-            System.out.println("]");
-            }else{
-                System.out.println(j + " -> ε");
-            }
-        }*/
-        
-        
-        
-        valorColumna = new HashMap<>();
-        
-        valorColumna.put(-73, 1);
-        valorColumna.put(-74, 2);
-        valorColumna.put(-75, 3);
-        valorColumna.put(-60, 4);
-        valorColumna.put(-61, 4);
-        valorColumna.put(-62, 4);
-        valorColumna.put(-63, 4);
-        valorColumna.put(-64, 4);
-        valorColumna.put(-65, 4);
-        valorColumna.put(-66, 4);
-        valorColumna.put(-67, 4);
-        valorColumna.put(-109, 4);
-        valorColumna.put(-77, 5);
-        valorColumna.put(-49, 6);
-        valorColumna.put(-50, 7);
-        valorColumna.put(-11, 8);
-        valorColumna.put(-12, 9);
-        valorColumna.put(-58, 10);
-        valorColumna.put(-53, 11);
-        valorColumna.put(-69, 12);
-        valorColumna.put(-70, 13);
-        valorColumna.put(-59, 14);
-        valorColumna.put(-71, 15);
-        valorColumna.put(-54, 16);
-        valorColumna.put(-55, 17);
-        valorColumna.put(-56,18);
-        valorColumna.put(-57,19);
-        valorColumna.put(-1,20);
-        valorColumna.put(-2,21);
-        valorColumna.put(-29,22);
-        valorColumna.put(-3,23);
-        valorColumna.put(-78,24);
-        valorColumna.put(-79,25);
-        valorColumna.put(-80,26);
-        valorColumna.put(-81,27);
-        valorColumna.put(-82,28);
-        valorColumna.put(-83,29);
-        valorColumna.put(-84,30);
-        valorColumna.put(-85,31);
-        valorColumna.put(-86,32);
-        valorColumna.put(-87,33);
-        valorColumna.put(-88,34);
-        valorColumna.put(-89,35);
-        valorColumna.put(-90,36);
-        valorColumna.put(-91,37);
-        valorColumna.put(-92,38);
-        valorColumna.put(-93,39);
-        valorColumna.put(-94,40);
-        valorColumna.put(-95,41);
-        valorColumna.put(-96,42);
-        valorColumna.put(-97,43);
-        valorColumna.put(-98,44);
-        valorColumna.put(-45,45);
-        valorColumna.put(-46,46);
-        valorColumna.put(-99,47);
-        valorColumna.put(-100,48);
-        valorColumna.put(-101,49);
-        valorColumna.put(-102,50);
-        valorColumna.put(-103,51);
-        valorColumna.put(-104,52);
-        valorColumna.put(-105,53);
-        valorColumna.put(-106,54);
-        valorColumna.put(-10,55);
-        valorColumna.put(-9,56);
-        valorColumna.put(-47,57);
-        valorColumna.put(-48,58);
-        valorColumna.put(-33,59);
-        valorColumna.put(-34,60);
-        valorColumna.put(-35,61);
-        valorColumna.put(-37,62);
-        valorColumna.put(-36,63);
-        valorColumna.put(-7,64);
-        valorColumna.put(-20,65);
-        valorColumna.put(-23,66);
-        valorColumna.put(-22,67);
-        valorColumna.put(-25,68);
-        valorColumna.put(-24,69);
-        valorColumna.put(-21,70);
-        valorColumna.put(-30,71);
-        valorColumna.put(-5,72);
-        valorColumna.put(-31,73);
-        valorColumna.put(-4,74);
-        valorColumna.put(-32,75);
-        valorColumna.put(-6,76);
-        valorColumna.put(-13,77);
-        valorColumna.put(-14,78);
-        valorColumna.put(-72,79);
-        valorColumna.put(-15,80);
-        valorColumna.put(-17,81);
-        valorColumna.put(-18,82);
-        valorColumna.put(-19,83);
-        valorColumna.put(-107,84);
-        valorColumna.put(-108,85);
-        valorColumna.put(-999,86);
-        
-        pilaSintactica = new Stack<>();
-        pilaAmbitos = new Stack<>();
-        pilaPrefijo = new Stack<>();
-        pilaOperandos = new Stack<>();
-        compatibilidad = new Compatibilidad();
-        pilaOperadores = new Stack<>();
-        
         pilaAmbitos.add(contadorAmbitos);
         erroresAmbitos.put(contadorAmbitos, 0);
-        
+
         sheetSintaxis = wb.createSheet("Sintaxis");
         
         Row row1 = sheetSintaxis.createRow(0);
@@ -765,318 +440,191 @@ public class Sintaxis {
         sheetSemantica3.setColumnWidth(0, 14 * 256);
         
     }
-    
-    public LinkedList<Error> analizarSintaxis(LinkedList<Token> listaTokens) throws IOException{
-        int contPROGRAMA = 0, contLISTADEPARAMETROS = 0, contEXP_PAS = 0, contDECLARACIONCONSTANTES = 0, contOR = 0, contAND = 0, contFACTOR = 0, contCONSTSINSIGNO = 0, contCONSTNUMERICA = 0,
-                contELEVACION = 0, contTERMINOPASCAL = 0, contSIMPLEPASCAL = 0, contSTATU = 0, contARR = 0, contFUNCION = 0, contASIG = 0;
-        
-        
-        
-        
+
+    public List<Error> analizarSintaxis(List<Token> listaTokens) {
+        // Veces que se expandió cada no terminal del 1 al 16 (hoja "Sintaxis").
+        int[] expansiones = new int[17];
+        int posicion = 0;
+
         listaTokens.add(new Token(-999, "$", 0));
         pilaSintactica.clear();
         pilaSintactica.push(-999);
         pilaSintactica.push(1);
-        List<Integer> prod;
-        
-        //System.out.println(listaTokens);
-        
-        //areasWriter.write("Línea " + 1 + " ---> Área Declaración = TRUE");
-        //areasWriter.newLine();
 
-        
-        
         while(!pilaSintactica.isEmpty()){
-            int topePila = pilaSintactica.peek();
-            //System.out.print("La pila es actualmente: [");
-            for(int valor: pilaSintactica){
-                if(valor < 0){
-                    //System.out.print("  " + valorTokens.get(valor) + "  ");
-                }else{
-                    //System.out.print("  " + valorNoTerminales.get(valor) + "  ");
-                }
+            if(posicion >= listaTokens.size()){
+                detenida = true; // la recuperación de errores se comió hasta el $
+                break;
             }
-            //System.out.println("]");
-            int estadoActual;
-            
-            
-            Token tokenActual = listaTokens.get(0);
+            int topePila = pilaSintactica.peek();
+            Token tokenActual = listaTokens.get(posicion);
             int noTokenActual = tokenActual.getNumeroToken();
-            
-            //System.out.println("Lexema actual: " + tokenActual.getLexema());
-            //System.out.println("Linea: " + tokenActual.getLinea());
-            //System.out.println("El token Actual es: " + valorTokens.get(noTokenActual));
-            
-            if(topePila == 800){
-                //System.out.println("Area de ejecución abierta en la línea " + tokenActual.getLinea());
-                //areasWriter.write("Línea " + (tokenActual.getLinea()-1) + " ---> Área Declaración = FALSE");
-                //areasWriter.newLine();
-                //areasWriter.write("Línea " + (tokenActual.getLinea()-1) + " ---> Área Ejecución = TRUE");
-                //areasWriter.newLine();
+
+            if(topePila >= 800){ //ACCIÓN SEMÁNTICA
                 pilaSintactica.pop();
-            }else if(topePila == 801){
-                //System.out.println("Area de ejecución cerrada en la línea " + tokenActual.getLinea());
-                //areasWriter.write("Línea " + tokenActual.getLinea() + " ---> Área Ejecución = FALSE");
-                //areasWriter.newLine();
-                //areasWriter.write("Línea " + tokenActual.getLinea() + " ---> Área Declaración = TRUE");
-                //areasWriter.newLine();
+                ejecutarAccion(topePila, tokenActual);
+            }else if(topePila > 0){ //ES NO TERMINAL
+                int estadoActual = MATRIZ[topePila - 1][columnaDe(tokenActual) - 1];
+                if(estadoActual > 500){
+                    listaErrores.add(new Error(estadoActual, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
+                    posicion++;
+                }else{
+                    int noTerminal = pilaSintactica.pop();
+                    if(noTerminal < expansiones.length){
+                        expansiones[noTerminal]++;
+                    }
+                    int[] prod = PRODUCCIONES[estadoActual];
+                    for(int i = prod.length - 1; i >= 0; i--){
+                        pilaSintactica.push(prod[i]);
+                    }
+                }
+            }else{ //ES TERMINAL
+                if(esTokenId(noTokenActual)){
+                    noTokenActual = -60;
+                }
+                if(topePila != noTokenActual){
+                    detenida = true; // error de fuerza bruta
+                    break;
+                }
+                if(topePila == -999){
+                    break; // sintaxis completada
+                }
+                registrarToken(tokenActual);
                 pilaSintactica.pop();
-            }else if(topePila == 802){
-                
+                posicion++;
+            }
+        }
+
+        llenarAmbitos();
+        llenarSimbolos();
+        llenarSemantica();
+        llenarSemantica2();
+        llenarSemantica3();
+
+        // Orden de las columnas de la hoja "Sintaxis": no terminal que va en cada una (después de "Errores").
+        int[] ordenSintaxis = {1, 2, 3, 8, 9, 5, 6, 4, 7, 10, 11, 12, 13, 15, 16, 14};
+        Row row2 = sheetSintaxis.createRow(1);
+        row2.createCell(0).setCellValue(listaErrores.size());
+        for(int c = 0; c < ordenSintaxis.length; c++){
+            row2.createCell(c + 1).setCellValue(expansiones[ordenSintaxis[c]]);
+        }
+
+        // La base de datos se actualiza en segundo plano, ya sin hacer esperar al análisis.
+        ConexionDB.guardarEnSegundoPlano(tablaSimbolos.getSimbolos());
+
+        return listaErrores;
+    }
+
+    /** Si el análisis se detuvo antes de terminar (error de fuerza bruta o se acabaron los tokens). */
+    public boolean isDetenida() {
+        return detenida;
+    }
+
+    private static int columnaDe(Token token) {
+        int indice = -token.getNumeroToken();
+        if(indice <= 0 || indice >= COLUMNA.length || COLUMNA[indice] == 0){
+            throw new IllegalStateException("El token \"" + token.getLexema() + "\" (línea " + token.getLinea()
+                    + ") no tiene columna en la matriz sintáctica.");
+        }
+        return COLUMNA[indice];
+    }
+
+    /** Tipo con el que se guarda un id en la tabla de símbolos, según su prefijo. */
+    private static String tipoDeclarado(Token token) {
+        switch(token.getNumeroToken()){
+            case -60: return "Cadena";
+            case -61: return "Binario";
+            case -62: return "Entero";
+            case -63: return "Octal";
+            case -64: return "Hexadecimal";
+            case -65: return "Real";
+            case -66: return "Exponencial";
+            case -67: return "Booleano";
+            default: return "?";
+        }
+    }
+
+    /** Ejecuta la acción semántica (800 en adelante) que salió de la pila sintáctica. */
+    private void ejecutarAccion(int accion, Token tokenActual) {
+        String lexema = tokenActual.getLexema();
+        switch(accion){
+            case 800: case 801: //CERRAR / ABRIR ZONA DE DECLARACIÓN
+                break;
+            case 802: //ABRIR ÁMBITO
                 pilaAmbitos.add(++contadorAmbitos);
                 erroresAmbitos.put(contadorAmbitos, 0);
-
-                //System.out.println("SE HA ABIERTO EL ÁMBITO " + contadorAmbitos);
-                //System.out.println("PILA DE ÁMBITOS = " + pilaAmbitos);
-                pilaSintactica.pop();
-            }else if(topePila == 803){
-                //System.out.println("SE HA CERRADO EL ÁMBITO " + contadorAmbitos);
-
+                break;
+            case 803: //CERRAR ÁMBITO
                 pilaAmbitos.pop();
-                //System.out.println("PILA DE ÁMBITOS = " + pilaAmbitos);
-                pilaSintactica.pop();
-            }else if (topePila == 804){ //INSERTAR VARIABLE EN TABLA
-                pilaSintactica.pop();
-                String tipo = "?";
-                switch(tokenActual.getNumeroToken()){
-                    case -60: tipo = "Cadena"; break;
-                    case -61: tipo = "Binario"; break;
-                    case -62: tipo = "Entero"; break;
-                    case -63: tipo = "Octal"; break;
-                    case -64: tipo = "Hexadecimal"; break;
-                    case -65: tipo = "Real"; break;
-                    case -66: tipo = "Exponencial"; break;
-                    case -67: tipo = "Booleano"; break;
-                    default: break;
-                }
-                if(registroDeVar != null){
-                    tipo = "Registro";
-                }
-                boolean insertada = false;
-                ambitos = conexionDB.buscarPorId(tokenActual.getLexema());
-                if(ambitos.isEmpty()){
-                    if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, "Variable", pilaAmbitos.peek(), tokenActual.getLinea())){
-                        //System.out.println("Se ha insertado correctamente la variable.");
-                        ultimaVar = tokenActual.getLexema();
-                        insertada = true;
-                    }else{
-                        //System.out.println("No se ha insertado nada.");
-                    }
-                }else{
-                    boolean encontrado = false;
-                    
-                    for(Integer ambito: ambitos){
-                        if(ambito == pilaAmbitos.peek()){
-                            encontrado = true;
-                            break;
-                        }
-                    }
-                    if(encontrado){
-                        erroresAmbitosCont++;
-                        erroresAmbitos.put(pilaAmbitos.peek(), erroresAmbitos.get(pilaAmbitos.peek()) + 1);
-                        listaErrores.add(new Error(542, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.AMBITO));
-                    }else{
-                        if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, "Variable", pilaAmbitos.peek(), tokenActual.getLinea())){
-                            //System.out.println("Se ha insertado correctamente la variable.");
-                            ultimaVar = tokenActual.getLexema();
-                            insertada = true;
-                        }else{
-                            //System.out.println("No se ha insertado nada.");
-                        }
-                    }
-                }
-                
-                
-                
-                
+                break;
+            case 804: { //INSERTAR VARIABLE EN TABLA
+                String tipo = registroDeVar != null ? "Registro" : tipoDeclarado(tokenActual);
+                boolean insertada = insertarSimbolo(tokenActual, tipo, "Variable");
                 claveVarDeclarada = null;
                 if(insertada){
-                    claveVarDeclarada = pilaAmbitos.peek() + "|" + tokenActual.getLexema();
+                    ultimaVar = lexema;
+                    claveVarDeclarada = pilaAmbitos.peek() + "|" + lexema;
                     arreglosDeclarados.put(claveVarDeclarada, new int[0]);
                 }
-
                 if(registroDeVar != null){
                     if(insertada){
-                        conexionDB.asignarRegistro(tokenActual.getLexema(), pilaAmbitos.peek(), registroDeVar);
+                        tablaSimbolos.asignarRegistro(lexema, pilaAmbitos.peek(), registroDeVar);
                     }
                     registroDeVar = null;
                 }
-
-                //System.out.println("PEEK PILA SINTACTICA: " + pilaSintactica.peek());
-                //System.out.println(tokenActual.getLexema());
+                break;
             }
-            else if (topePila == 805){
-                enArreglo = false;
+            case 805: //SALIDA DE ARREGLO
                 numeroDimensiones = 0;
                 tamañoArreglo = "";
-                
-                pilaSintactica.pop();
-                
-            }
-            else if (topePila == 806){ //AUMENTAR NUMERO DE DIMENSIONES
-                enArreglo = true;
+                break;
+            case 806: //AUMENTAR NUMERO DE DIMENSIONES
                 numeroDimensiones++;
-
                 if(claveVarDeclarada != null){
                     int[] previas = arreglosDeclarados.get(claveVarDeclarada);
                     int[] nuevas = Arrays.copyOf(previas, previas.length + 1);
                     try{
-                        nuevas[previas.length] = Integer.parseInt(tokenActual.getLexema());
+                        nuevas[previas.length] = Integer.parseInt(lexema);
                     }catch(NumberFormatException e){
                         nuevas[previas.length] = Integer.MAX_VALUE; // tamaño no numérico: no se puede decidir el rango
                     }
                     arreglosDeclarados.put(claveVarDeclarada, nuevas);
                 }
-
-                if(numeroDimensiones == 1){
-                    tamañoArreglo = tokenActual.getLexema();
-                    conexionDB.aumentarArreglo(ultimaVar, tamañoArreglo, numeroDimensiones);
-                    
-                }else{
-                    tamañoArreglo += ", " + tokenActual.getLexema();
-                    conexionDB.aumentarArreglo(ultimaVar, tamañoArreglo, numeroDimensiones);
-                }
-                pilaSintactica.pop();
-                
-            }else if (topePila == 807){ //INSERTAR CONSTANTE EN TABLA
-                pilaSintactica.pop();
-                String tipo = "?";
-                switch(tokenActual.getNumeroToken()){
-                    case -60: tipo = "Cadena"; break;
-                    case -61: tipo = "Binario"; break;
-                    case -62: tipo = "Entero"; break;
-                    case -63: tipo = "Octal"; break;
-                    case -64: tipo = "Hexadecimal"; break;
-                    case -65: tipo = "Real"; break;
-                    case -66: tipo = "Exponencial"; break;
-                    case -67: tipo = "Booleano"; break;
-                    default: break;
-                }
-                ambitos = conexionDB.buscarPorId(tokenActual.getLexema());
-                if(ambitos.isEmpty()){
-                    if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, "Constante", pilaAmbitos.peek(), tokenActual.getLinea())){
-                        //System.out.println("Se ha insertado correctamente la constante.");
-                        ultimaConst = tokenActual.getLexema();
-                    }else{
-                        //System.out.println("No se ha insertado nada.");
-                    }
-                }else{
-                    boolean encontrado = false;
-                    
-                    for(Integer ambito: ambitos){
-                        if(ambito == pilaAmbitos.peek()){
-                            encontrado = true;
-                            break;
-                        }
-                    }
-                    if(encontrado){
-                        erroresAmbitosCont++;
-                        erroresAmbitos.put(pilaAmbitos.peek(), erroresAmbitos.get(pilaAmbitos.peek()) + 1);
-                        listaErrores.add(new Error(542, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.AMBITO));
-                    }else{
-                        if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, "Constante", pilaAmbitos.peek(), tokenActual.getLinea())){
-                            //System.out.println("Se ha insertado correctamente la constante.");
-                            ultimaConst = tokenActual.getLexema();
-                        }else{
-                            //System.out.println("No se ha insertado nada.");
-                        }
-                    }
-                }
-                
-                
-                //System.out.println("PEEK PILA SINTACTICA: " + pilaSintactica.peek());
-                //System.out.println(tokenActual.getLexema());
-            }else if (topePila == 808){ //INSERTAR ID FUNCIÓN
-                pilaSintactica.pop();
-                String tipo = "?";
-                switch(tokenActual.getNumeroToken()){
-                    case -60: tipo = "Cadena"; break;
-                    case -61: tipo = "Binario"; break;
-                    case -62: tipo = "Entero"; break;
-                    case -63: tipo = "Octal"; break;
-                    case -64: tipo = "Hexadecimal"; break;
-                    case -65: tipo = "Real"; break;
-                    case -66: tipo = "Exponencial"; break;
-                    case -67: tipo = "Booleano"; break;
-                    default: break;
-                }
+                tamañoArreglo = numeroDimensiones == 1 ? lexema : tamañoArreglo + ", " + lexema;
+                // Como en el procedimiento aumentarArreglo: se aplica a la última variable insertada.
+                tablaSimbolos.aumentarArreglo(ultimaVar, tamañoArreglo, numeroDimensiones);
+                break;
+            case 807: //INSERTAR CONSTANTE EN TABLA
+                insertarSimbolo(tokenActual, tipoDeclarado(tokenActual), "Constante");
+                break;
+            case 808: { //INSERTAR ID FUNCIÓN
                 // Sin prefijo (token -109) es procedimiento; con prefijo es función.
                 boolean procedimiento = tokenActual.getNumeroToken() == -109;
-                String claseFuncion = procedimiento ? "Procedimiento" : "Función";
                 boolean insertada = false;
-                ambitos = conexionDB.buscarPorId(tokenActual.getLexema());
-                if(ambitos.isEmpty()){
-                    if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, claseFuncion, pilaAmbitos.peek(), tokenActual.getLinea())){
-                        //System.out.println("Se ha insertado correctamente la función.");
-                        ultimaFunc = tokenActual.getLexema();
-                        insertada = true;
-                    }else{
-                        //System.out.println("No se ha insertado nada.");
-                    }
-                }else{
-                    boolean encontrado = false;
-                    
-                    for(Integer ambito: ambitos){
-                        if(ambito == pilaAmbitos.peek()){
-                            encontrado = true;
-                            break;
-                        }
-                    }
-                    if(encontrado){
-                        listaErrores.add(new Error(542, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.AMBITO));
-                    }else{
-                        if(conexionDB.insertarVariable(tokenActual.getLexema(), tipo, claseFuncion, pilaAmbitos.peek(), tokenActual.getLinea())){
-                            //System.out.println("Se ha insertado correctamente la función.");
-                            ultimaFunc = tokenActual.getLexema();
-                            insertada = true;
-                        }else{
-                            //System.out.println("No se ha insertado nada.");
-                        }
-                    }
+                if(tablaSimbolos.ambitosDe(lexema).contains(pilaAmbitos.peek())){
+                    // Como antes: el 542 de una función no se suma a los errores por ámbito.
+                    listaErrores.add(new Error(542, tokenActual.getLinea(), lexema, TipoError.AMBITO));
+                }else if(tablaSimbolos.insertarVariable(lexema, tipoDeclarado(tokenActual),
+                        procedimiento ? "Procedimiento" : "Función", pilaAmbitos.peek(), tokenActual.getLinea())){
+                    ultimaFunc = lexema;
+                    insertada = true;
                 }
-                
                 declararFuncion(tokenActual, procedimiento, insertada);
-                
-                //System.out.println("PEEK PILA SINTACTICA: " + pilaSintactica.peek());
-                //System.out.println(tokenActual.getLexema());
-            }else if (topePila == 809){ //INSERTAR PARÁMETRO DE FUNCIÓN
-                pilaSintactica.pop();
-                String tipo = "?";
-                switch(tokenActual.getNumeroToken()){
-                    case -60: tipo = "Cadena"; break;
-                    case -61: tipo = "Binario"; break;
-                    case -62: tipo = "Entero"; break;
-                    case -63: tipo = "Octal"; break;
-                    case -64: tipo = "Hexadecimal"; break;
-                    case -65: tipo = "Real"; break;
-                    case -66: tipo = "Exponencial"; break;
-                    case -67: tipo = "Booleano"; break;
-                    default: break;
-                }
+                break;
+            }
+            case 809: //INSERTAR PARÁMETRO DE FUNCIÓN
                 if(funcionEnParametros != null){
                     funcionEnParametros.tiposParametros.add(Compatibilidad.tipoDeToken(tokenActual.getNumeroToken()));
                 }
-                if(conexionDB.insertarParametro(tokenActual.getLexema(), tipo, "Parametro", pilaAmbitos.peek(), ultimaFunc, ++numeroDeParametros, tokenActual.getLinea())){
-                    //System.out.println("Se ha insertado correctamente el parámetro.");
-                    ultimoPar = tokenActual.getLexema();
-                }else{
-                    //System.out.println("No se ha insertado nada.");
-                }
-                //System.out.println("PEEK PILA SINTACTICA: " + pilaSintactica.peek());
-                //System.out.println(tokenActual.getLexema());
-            }else if (topePila == 810){ //FINAL DE PARÁMETROS DE FUNCION
+                tablaSimbolos.insertarParametro(lexema, tipoDeclarado(tokenActual), "Parametro", pilaAmbitos.peek(),
+                        ultimaFunc, ++numeroDeParametros, tokenActual.getLinea());
+                break;
+            case 810: //FINAL DE PARÁMETROS DE FUNCION
                 numeroDeParametros = 0;
                 funcionEnParametros = null;
-                if(conexionDB.actualizarAmbitoFuncion(ultimaFunc, pilaAmbitos.peek().toString())){
-                    //System.out.println("Se ha actualizado la función (se agregó ámbito que crea).");
-                }else{
-                    //System.out.println("No se ha podido actualizar la función.");
-                }
-                
-                pilaSintactica.pop();
-                
-            }else if (topePila == 811){ //VERFICAR QUE EXISTE ID
-                //System.out.println("TOKEN ACTUAL = " + tokenActual.getLexema());
+                tablaSimbolos.actualizarAmbitoFuncion(ultimaFunc, pilaAmbitos.peek().toString());
+                break;
+            case 811: { //VERFICAR QUE EXISTE ID
                 // En la inicialización del for (y el valor 1 del for de cadenas o arreglos) no se escribe
                 // la 1100 y el id conserva el tipo de su prefijo.
                 boolean inicializacion = enInicializacionFor();
@@ -1088,171 +636,168 @@ public class Sintaxis {
                 }
                 // Un id no declarado (o fuera de ámbito) se trata como Variant para no encadenar errores de tipo.
                 Token operando = declarado ? tokenActual
-                        : new Token(Compatibilidad.tokenTemporal(Compatibilidad.VARIANT), tokenActual.getLexema(), tokenActual.getLinea());
+                        : new Token(Compatibilidad.tokenTemporal(Compatibilidad.VARIANT), lexema, tokenActual.getLinea());
                 if(insertandoPrefijo){
                     pilaOperandos.push(operando);
-                }else{
-                    if(enIndice == 0){
-                        tokenAsignado = operando;
-                    }
+                }else if(enIndice == 0){
+                    tokenAsignado = operando;
                 }
-                
-                pilaSintactica.pop();
-                
-            }else if(topePila == 812){ //ACTIVAR ZONA DE INFIJO A PREFIJO
+                break;
+            }
+            case 812: //ACTIVAR ZONA DE INFIJO A PREFIJO
                 insertandoPrefijo = true;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 cuadruplos.clear();
-                pilaSintactica.pop();
-            }else if(topePila == 813){ //DESACTIVAR ZONA DE INFIJO A POSTFIJO
+                break;
+            case 813: //DESACTIVAR ZONA DE INFIJO A POSTFIJO
                 insertandoPrefijo = false;
-
                 if(!pilaOperandos.isEmpty()){
-                    Token resultado = pilaOperandos.pop();
-                    verificarAsignacion(resultado);
-
-                    
-                    for(String cuadruplo: cuadruplos){
-                        
-                    }
-                    
+                    verificarAsignacion(pilaOperandos.pop());
                 }
                 cuadruplos.clear();
-
                 pilaOperandos.clear();
                 pilaOperadores.clear();
-                pilaSintactica.pop();
-            }
-            else if(topePila == 814){ //INSERTAR OPERANDO A PILA PREFIJO
+                break;
+            case 814: //INSERTAR OPERANDO A PILA PREFIJO
                 if(insertandoPrefijo){
                     pilaOperandos.push(tokenActual);
                 }
-                
-                
-                pilaSintactica.pop();
-            }else if(topePila == 815){ //INSERTAR OPERADOR A PILA PREFIJO
+                break;
+            case 815: //INSERTAR OPERADOR A PILA PREFIJO
                 if(insertandoPrefijo){
                     pilaOperadores.push(tokenActual);
                 }
-                
-                
-                pilaSintactica.pop();
-            }else if(topePila == 816){
+                break;
+            case 816: //REDUCIR UNA OPERACIÓN
                 if(insertandoPrefijo && pilaOperandos.size() >= 2 && !pilaOperadores.isEmpty()){
                     Token derecho = pilaOperandos.pop();
                     Token izquierdo = pilaOperandos.pop();
                     Token operador = pilaOperadores.pop();
                     pilaOperandos.push(generarTemporal(operador, izquierdo, derecho));
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 817){ //CAPTURAR TOKEN DE ASIGNACIÓN
+                break;
+            case 817: //CAPTURAR TOKEN DE ASIGNACIÓN
                 tokenIgual = tokenActual;
-                pilaSintactica.pop();
-            }else if(topePila == 820){ //ABRIR ÍNDICE DE ARREGLO
+                break;
+            case 818: //INSERTAR ID DE REGISTRO
+                if(insertarSimbolo(tokenActual, "Registro", "Registro")){
+                    ultimaFunc = lexema;
+                }
+                break;
+            case 819: //VERIFICAR QUE EL REGISTRO DE UNA VARIABLE EXISTE
+                verificarSimbolo(tokenActual);
+                registroDeVar = lexema;
+                break;
+            case 820: { //ABRIR ÍNDICE DE ARREGLO
                 enIndice++;
                 Contexto arreglo = new Contexto();
                 arreglo.tipo = Contexto.ARREGLO;
                 arreglo.arreglo = ultimoIdVerificado;
                 arreglo.declarado = ultimoIdDeclarado;
                 pilaContextos.push(arreglo);
-                pilaSintactica.pop();
-            }else if(topePila == 821){ //CERRAR ÍNDICE DE ARREGLO
+                break;
+            }
+            case 821: //CERRAR ÍNDICE DE ARREGLO
                 enIndice--;
                 if(!pilaContextos.isEmpty()){
                     verificarArreglo(pilaContextos.pop());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 822){ //INICIO DE LA EXPRESIÓN DE UNA DIMENSIÓN
+                break;
+            case 822: //INICIO DE LA EXPRESIÓN DE UNA DIMENSIÓN
                 if(!pilaContextos.isEmpty()){
                     abrirExpresion(pilaContextos.peek(), tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 823){ //FIN DE LA EXPRESIÓN DE UNA DIMENSIÓN
+                break;
+            case 823: //FIN DE LA EXPRESIÓN DE UNA DIMENSIÓN
                 if(!pilaContextos.isEmpty()){
                     cerrarExpresion(pilaContextos.peek());
                 }
-                pilaSintactica.pop();
-            }else if(topePila >= 824 && topePila <= 827){ //ABRIR CONDICIÓN: if, elseif, while, do-while
+                break;
+            case 824: case 825: case 826: case 827: { //ABRIR CONDICIÓN: if, elseif, while, do-while
                 Contexto condicion = new Contexto();
-                condicion.clave = 1010 + (topePila - 824);
+                condicion.clave = 1010 + (accion - 824);
                 pilaContextos.push(condicion);
                 abrirExpresion(condicion, tokenActual.getLinea());
-                pilaSintactica.pop();
-            }else if(topePila == 828){ //CERRAR CONDICIÓN
+                break;
+            }
+            case 828: //CERRAR CONDICIÓN
                 if(!pilaContextos.isEmpty()){
                     Contexto condicion = pilaContextos.pop();
                     cerrarExpresion(condicion);
                     verificarCondicion(condicion);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 829){ //GUARDAR EL OPERADOR ++ O --
+                break;
+            case 829: //GUARDAR EL OPERADOR ++ O --
                 unarioPendiente = tokenActual;
-                pilaSintactica.pop();
-            }else if(topePila == 830){ //VERIFICAR ++ O -- (REGLA 7)
+                break;
+            case 830: //VERIFICAR ++ O -- (REGLA 7)
                 verificarIncrementoUnario();
-                pilaSintactica.pop();
-            }else if(topePila == 831 || topePila == 832){ //ABRIR ! O ~
+                break;
+            case 831: case 832: { //ABRIR ! O ~
                 Contexto unario = new Contexto();
                 unario.tipo = Contexto.UNARIO;
-                unario.operador = topePila == 831 ? "!" : "~";
+                unario.operador = accion == 831 ? "!" : "~";
                 pilaContextos.push(unario);
                 abrirExpresion(unario, tokenActual.getLinea());
-                pilaSintactica.pop();
-            }else if(topePila == 833){ //CERRAR ! O ~ (REGLA 7)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.UNARIO){
+                break;
+            }
+            case 833: //CERRAR ! O ~ (REGLA 7)
+                if(enContexto(Contexto.UNARIO)){
                     Contexto unario = pilaContextos.pop();
                     cerrarExpresion(unario);
                     verificarUnario(unario);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 834){ //ABRIR SWITCH Y SU EXPRESIÓN
+                break;
+            case 834: { //ABRIR SWITCH Y SU EXPRESIÓN
                 Contexto cambio = new Contexto();
                 cambio.tipo = Contexto.SWITCH;
                 pilaContextos.push(cambio);
                 abrirExpresion(cambio, tokenActual.getLinea());
-                pilaSintactica.pop();
-            }else if(topePila == 835 || topePila == 837){ //CERRAR LA EXPRESIÓN DEL SWITCH O DE UN CASE
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.SWITCH){
+                break;
+            }
+            case 835: case 837: //CERRAR LA EXPRESIÓN DEL SWITCH O DE UN CASE
+                if(enContexto(Contexto.SWITCH)){
                     cerrarExpresion(pilaContextos.peek());
-                    if(topePila == 835){
+                    if(accion == 835){
                         verificarExpresionSwitch(pilaContextos.peek());
                     }
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 836){ //ABRIR LA EXPRESIÓN DE UN CASE
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.SWITCH){
+                break;
+            case 836: //ABRIR LA EXPRESIÓN DE UN CASE
+                if(enContexto(Contexto.SWITCH)){
                     abrirExpresion(pilaContextos.peek(), tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 838){ //CERRAR SWITCH (REGLA 6)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.SWITCH){
+                break;
+            case 838: //CERRAR SWITCH (REGLA 6)
+                if(enContexto(Contexto.SWITCH)){
                     verificarSwitch(pilaContextos.pop());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 839){ //ABRIR FOR
+                break;
+            case 839: { //ABRIR FOR
                 Contexto ciclo = new Contexto();
                 ciclo.tipo = Contexto.FOR;
                 ciclo.fase = Contexto.FASE_INICIALIZACION;
                 ciclo.linea = tokenActual.getLinea();
                 pilaContextos.push(ciclo);
-                pilaSintactica.pop();
-            }else if(topePila == 840){ //FOR DE CADENAS O ARREGLOS: ABRIR EL VALOR 2
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            }
+            case 840: //FOR DE CADENAS O ARREGLOS: ABRIR EL VALOR 2
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.peek();
                     ciclo.valor1 = tokenAsignado;
                     abrirExpresion(ciclo, tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 841){ //FOR DE CADENAS O ARREGLOS: CERRAR EL VALOR 2 (REGLA 8)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            case 841: //FOR DE CADENAS O ARREGLOS: CERRAR EL VALOR 2 (REGLA 8)
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.pop();
                     cerrarExpresion(ciclo);
                     verificarForEach(ciclo);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 842){ //FOR: ABRIR LA COMPARACIÓN
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            case 842: //FOR: ABRIR LA COMPARACIÓN
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.peek();
                     if(!ciclo.inicializacionVerificada){ //CLAVE 1080: la inicialización no fue una asignación
                         agregarResultado(ciclo.linea, 8, 1080, DESC_1080, false,
@@ -1261,250 +806,137 @@ public class Sintaxis {
                     ciclo.fase = Contexto.FASE_COMPARACION;
                     abrirExpresion(ciclo, tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 843){ //FOR: CERRAR LA COMPARACIÓN (CLAVE 1081)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            case 843: //FOR: CERRAR LA COMPARACIÓN (CLAVE 1081)
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.peek();
                     cerrarExpresion(ciclo);
                     verificarComparacionFor(ciclo);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 844){ //FOR: ABRIR EL INCREMENTO (no aísla las pilas: puede ser una asignación)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            case 844: //FOR: ABRIR EL INCREMENTO (no aísla las pilas: puede ser una asignación)
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.peek();
                     ciclo.fase = Contexto.FASE_INCREMENTO;
                     capturarExpresion(ciclo, tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 845){ //FOR: CERRAR EL INCREMENTO (CLAVE 1082)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FOR){
+                break;
+            case 845: //FOR: CERRAR EL INCREMENTO (CLAVE 1082)
+                if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.pop();
                     cerrarExpresion(ciclo);
                     verificarIncrementoFor(ciclo);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 846){ //ABRIR LA EXPRESIÓN DEL RETURN
+                break;
+            case 846: { //ABRIR LA EXPRESIÓN DEL RETURN
                 Contexto retorno = new Contexto();
                 retorno.tipo = Contexto.RETURN;
                 pilaContextos.push(retorno);
                 abrirExpresion(retorno, tokenActual.getLinea());
-                pilaSintactica.pop();
-            }else if(topePila == 847){ //CERRAR EL RETURN (REGLAS 13 Y 14)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.RETURN){
+                break;
+            }
+            case 847: //CERRAR EL RETURN (REGLAS 13 Y 14)
+                if(enContexto(Contexto.RETURN)){
                     Contexto retorno = pilaContextos.pop();
                     cerrarExpresion(retorno);
                     verificarReturn(retorno);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 848){ //FIN DE LA FUNCIÓN O PROCEDIMIENTO (REGLAS 13 Y 14)
+                break;
+            case 848: //FIN DE LA FUNCIÓN O PROCEDIMIENTO (REGLAS 13 Y 14)
                 if(!pilaFunciones.isEmpty()){
                     terminarFuncion(pilaFunciones.pop());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 849){ //ABRIR LLAMADA A FUNCIÓN O PROCEDIMIENTO
+                break;
+            case 849: { //ABRIR LLAMADA A FUNCIÓN O PROCEDIMIENTO
                 Contexto llamada = new Contexto();
                 llamada.tipo = Contexto.LLAMADA;
                 llamada.arreglo = ultimoIdVerificado;
                 llamada.declarado = ultimoIdDeclarado;
                 pilaContextos.push(llamada);
-                pilaSintactica.pop();
-            }else if(topePila == 850){ //CERRAR LLAMADA (REGLAS 15 Y 16)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.LLAMADA){
+                break;
+            }
+            case 850: //CERRAR LLAMADA (REGLAS 15 Y 16)
+                if(enContexto(Contexto.LLAMADA)){
                     Contexto llamada = pilaContextos.pop();
                     verificarLlamada(llamada);
                     marcarLlamadaVacia(llamada);
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 851){ //ABRIR UN ARGUMENTO
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.LLAMADA){
+                break;
+            case 851: //ABRIR UN ARGUMENTO
+                if(enContexto(Contexto.LLAMADA)){
                     abrirExpresion(pilaContextos.peek(), tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 853){ //ABRIR FUNCIÓN PREDEFINIDA (SEMÁNTICA 3); el token actual es su nombre
+                break;
+            case 852: //CERRAR UN ARGUMENTO
+                if(enContexto(Contexto.LLAMADA)){
+                    cerrarExpresion(pilaContextos.peek());
+                }
+                break;
+            case 853: { //ABRIR FUNCIÓN PREDEFINIDA (SEMÁNTICA 3); el token actual es su nombre
                 Contexto funcion = new Contexto();
                 funcion.tipo = Contexto.FUNCION_PREDEFINIDA;
                 funcion.clave = tokenActual.getNumeroToken();
-                funcion.operador = tokenActual.getLexema();
+                funcion.operador = lexema;
                 funcion.linea = tokenActual.getLinea();
                 pilaContextos.push(funcion);
-                pilaSintactica.pop();
-            }else if(topePila == 854){ //ABRIR UN PARÁMETRO DE LA FUNCIÓN PREDEFINIDA
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FUNCION_PREDEFINIDA){
+                break;
+            }
+            case 854: //ABRIR UN PARÁMETRO DE LA FUNCIÓN PREDEFINIDA
+                if(enContexto(Contexto.FUNCION_PREDEFINIDA)){
                     abrirExpresion(pilaContextos.peek(), tokenActual.getLinea());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 855){ //CERRAR UN PARÁMETRO DE LA FUNCIÓN PREDEFINIDA
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FUNCION_PREDEFINIDA){
+                break;
+            case 855: //CERRAR UN PARÁMETRO DE LA FUNCIÓN PREDEFINIDA
+                if(enContexto(Contexto.FUNCION_PREDEFINIDA)){
                     cerrarExpresion(pilaContextos.peek());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 856){ //CERRAR FUNCIÓN PREDEFINIDA (SEMÁNTICA 3)
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.FUNCION_PREDEFINIDA){
+                break;
+            case 856: //CERRAR FUNCIÓN PREDEFINIDA (SEMÁNTICA 3)
+                if(enContexto(Contexto.FUNCION_PREDEFINIDA)){
                     verificarFuncionPredefinida(pilaContextos.pop());
                 }
-                pilaSintactica.pop();
-            }else if(topePila == 852){ //CERRAR UN ARGUMENTO
-                if(!pilaContextos.isEmpty() && pilaContextos.peek().tipo == Contexto.LLAMADA){
-                    cerrarExpresion(pilaContextos.peek());
-                }
-                pilaSintactica.pop();
-            }else if(topePila == 818){ //INSERTAR ID DE REGISTRO
-                pilaSintactica.pop();
-                if(insertarSimbolo(tokenActual, "Registro", "Registro")){
-                    ultimaFunc = tokenActual.getLexema();
-                }
-            }else if(topePila == 819){ //VERIFICAR QUE EL REGISTRO DE UNA VARIABLE EXISTE
-                pilaSintactica.pop();
-                verificarSimbolo(tokenActual);
-                registroDeVar = tokenActual.getLexema();
-            }
-            else if(topePila > 0){ //ES NO TERMINAL
-                
-                estadoActual = verificarMatriz(topePila, valorColumna.get(noTokenActual));
-                //System.out.println("El estado Actual es: " + estadoActual);
-                
-                if(estadoActual > 500){
-                    listaErrores.add(new Error(estadoActual, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
-                    listaTokens.remove(0);
-                }else if(estadoActual > 0 && estadoActual < 500 && !producciones.get(estadoActual).isEmpty()){
-                    switch(pilaSintactica.pop()){
-                        case 1: contPROGRAMA++; break;
-                        case 2: contLISTADEPARAMETROS++; break;
-                        case 3: contEXP_PAS++; break;
-                        case 4: contDECLARACIONCONSTANTES++; break;
-                        case 5: contOR++; break;
-                        case 6: contAND++; break;
-                        case 7: contFACTOR++; break;
-                        case 8: contCONSTSINSIGNO++; break;
-                        case 9: contCONSTNUMERICA++; break;
-                        case 10: contELEVACION++; break;
-                        case 11: contTERMINOPASCAL++; break;
-                        case 12: contSIMPLEPASCAL++; break;
-                        case 13: contSTATU++; break;
-                        case 14: contARR++; break;
-                        case 15: contFUNCION++; break;
-                        case 16: contASIG++; break;
-                        default: break;
-                    }
-                    
-                    prod = producciones.get(estadoActual);
-                    for(int i = prod.size()- 1; i >= 0; i--){
-                        pilaSintactica.push(prod.get(i));
-                    }
-                }else if(producciones.get(estadoActual).isEmpty()){
-                    switch(pilaSintactica.pop()){
-                        case 1: contPROGRAMA++; break;
-                        case 2: contLISTADEPARAMETROS++; break;
-                        case 3: contEXP_PAS++; break;
-                        case 4: contDECLARACIONCONSTANTES++; break;
-                        case 5: contOR++; break;
-                        case 6: contAND++; break;
-                        case 7: contFACTOR++; break;
-                        case 8: contCONSTSINSIGNO++; break;
-                        case 9: contCONSTNUMERICA++; break;
-                        case 10: contELEVACION++; break;
-                        case 11: contTERMINOPASCAL++; break;
-                        case 12: contSIMPLEPASCAL++; break;
-                        case 13: contSTATU++; break;
-                        case 14: contARR++; break;
-                        case 15: contFUNCION++; break;
-                        case 16: contASIG++; break;
-                        default: break;
-                    }
-                }
-            }else if(topePila < 0){ //ES TERMINAL
-                if((noTokenActual <= -60 && noTokenActual >= -67) || noTokenActual == -109){
-                    noTokenActual = -60;
-                }
-                if(topePila == noTokenActual){
-                    if(topePila == -999){
-                        System.out.println("Sintáxis Completada.");
-                        JOptionPane.showMessageDialog(null, "Verificación de sintaxis completada.");
-                        break;
-                    }
-                    registrarToken(tokenActual);
-                    pilaSintactica.pop();
-                    listaTokens.remove(0);
-                }else{
-                    //System.out.println("ERROR DE FUERZA BRUTA");
-                    JOptionPane.showMessageDialog(null, "ERROR DE FUERZA BRUTA.\nEl programa se ha detenido.");
-                    break;
-                }
-            }
-            
-            
-            
+                break;
+            default:
+                throw new IllegalStateException("Acción semántica desconocida en la pila: " + accion);
+        }
+    }
 
-            
+    /** Si el contexto de arriba de la pila es de ese tipo. */
+    private boolean enContexto(int tipo) {
+        return !pilaContextos.isEmpty() && pilaContextos.peek().tipo == tipo;
+    }
+
+    /** Hoja "Ámbito": por ámbito los símbolos de cada tipo, sus errores y el total; al final los totales. */
+    private void llenarAmbitos() {
+        int numeroAmbitos = contadorAmbitos + 1;
+        int[][] arregloTabla = tablaSimbolos.tablaAmbitos(numeroAmbitos);
+        int[] simbolosPorAmbito = new int[numeroAmbitos];
+        for(Simbolo simbolo: tablaSimbolos.getSimbolos()){
+            simbolosPorAmbito[simbolo.getAmbito()]++;
         }
-        
-        List<Simbolo> simbolos = conexionDB.mostrarSimbolos();
-        //System.out.println("Simbolos: " + simbolos);
-        //System.out.println(listaErrores);
-        
-        int[][] arregloTabla = conexionDB.tablaAmbitos(contadorAmbitos + 1);
-        
-        totales = new LinkedList<>();
-        for(int i = 0; i < contadorAmbitos + 1; i++){
-            totales.add(0);
-        }
-        for(Simbolo simbolo: simbolos){
-            totales.set(simbolo.getAmbito(), totales.get(simbolo.getAmbito()) + 1);
-        }
-        
-         List<Integer> filaTotal = conexionDB.ObtenerTotalesSImbolos();
-        
-        for(int i = 0; i < contadorAmbitos + 1; i++){
-            Row rowAmbito = sheetAmbito.createRow(i+1);
+        for(int i = 0; i < numeroAmbitos; i++){
+            Row rowAmbito = sheetAmbito.createRow(i + 1);
             for(int j = 0; j < 9; j++){
-                //System.out.println("SE INSERTARA EL NUMERO " + arregloTabla[i][j] + " i = " + i + " j = " + j);
                 rowAmbito.createCell(j).setCellValue(arregloTabla[i][j]);
             }
             rowAmbito.createCell(9).setCellValue(erroresAmbitos.get(i));
-            rowAmbito.createCell(10).setCellValue(erroresAmbitos.get(i) + totales.get(i));
+            rowAmbito.createCell(10).setCellValue(erroresAmbitos.get(i) + simbolosPorAmbito[i]);
         }
+
+        int[] filaTotal = tablaSimbolos.totales();
         Row rowFinal = sheetAmbito.createRow(contadorAmbitos + 2);
-        
         rowFinal.createCell(0).setCellValue("Totales");
-        rowFinal.createCell(1).setCellValue(filaTotal.get(0));
-        rowFinal.createCell(2).setCellValue(filaTotal.get(1));
-        rowFinal.createCell(3).setCellValue(filaTotal.get(2));
-        rowFinal.createCell(4).setCellValue(filaTotal.get(3));
-        rowFinal.createCell(5).setCellValue(filaTotal.get(4));
-        rowFinal.createCell(6).setCellValue(filaTotal.get(5));
-        rowFinal.createCell(7).setCellValue(filaTotal.get(6));
-        rowFinal.createCell(8).setCellValue(filaTotal.get(7));
-        rowFinal.createCell(9).setCellValue(erroresAmbitosCont);
-        rowFinal.createCell(10).setCellValue(conexionDB.contarSimbolos());
-        
-        
-        //System.out.println("AMBITOS TOTALES = " + contadorAmbitos);
-        
-        
-        
-        int erroresSintaxis = 0, erroresAmbito = 0, erroresSemantica1 = 0, erroresSemantica2 = 0, erroresSemantica3 = 0;
-        for(Error error: listaErrores){
-            switch(error.getTipoError()){
-                case "Sintáxis": erroresSintaxis++; break;
-                case "Ámbitos": erroresAmbito++; break;
-                case "Semántica 1": erroresSemantica1++; break;
-                case "Semántica 2": erroresSemantica2++; break;
-                case "Semántica 3": erroresSemantica3++; break;
-                default: break;
-            }
+        for(int j = 0; j < 8; j++){
+            rowFinal.createCell(j + 1).setCellValue(filaTotal[j]);
         }
-        JOptionPane.showMessageDialog(null, "Hay un total de " + erroresSintaxis + " error(es) de sintáxis.\n"
-                + "Hay un total de " + erroresAmbito + " error(es) de ámbito.\n"
-                + "Hay un total de " + erroresSemantica1 + " error(es) de semántica 1.\n"
-                + "Hay un total de " + erroresSemantica2 + " error(es) de semántica 2 (reglas).\n"
-                + "Hay un total de " + erroresSemantica3 + " error(es) de semántica 3 (funciones).");
-        
-        System.out.println("Pila de prefijo: " + pilaPrefijo);
-        
-        List<Simbolo> simbolosFinales = conexionDB.mostrarFinal();
-        
+        rowFinal.createCell(9).setCellValue(erroresAmbitosCont);
+        rowFinal.createCell(10).setCellValue(tablaSimbolos.contar());
+    }
+
+    /** Hoja "Tabla de Símbolos". */
+    private void llenarSimbolos() {
         int contador = 0;
-        for(Simbolo simbolo: simbolosFinales){
+        for(Simbolo simbolo: tablaSimbolos.getSimbolos()){
             Row rowSimbolo = sheetSimbolos.createRow(++contador);
             rowSimbolo.createCell(0).setCellValue(simbolo.getId());
             rowSimbolo.createCell(1).setCellValue(simbolo.getTipo());
@@ -1515,44 +947,6 @@ public class Sintaxis {
             rowSimbolo.createCell(6).setCellValue(simbolo.getNumero_parametros());
             rowSimbolo.createCell(7).setCellValue(simbolo.getPertenece_funcion());
         }
-        
-
-
-        
-        llenarSemantica();
-        llenarSemantica2();
-        llenarSemantica3();
-
-        Row row2 = sheetSintaxis.createRow(1);
-        row2.createCell(0).setCellValue(listaErrores.size());
-	row2.createCell(1).setCellValue(contPROGRAMA);
-	row2.createCell(2).setCellValue(contLISTADEPARAMETROS);
-        row2.createCell(3).setCellValue(contEXP_PAS);
-        row2.createCell(4).setCellValue(contCONSTSINSIGNO);
-        row2.createCell(5).setCellValue(contCONSTNUMERICA);
-        row2.createCell(6).setCellValue(contOR);
-        row2.createCell(7).setCellValue(contAND);
-        row2.createCell(8).setCellValue(contDECLARACIONCONSTANTES);
-        row2.createCell(9).setCellValue(contFACTOR);
-        row2.createCell(10).setCellValue(contELEVACION);
-        row2.createCell(11).setCellValue(contTERMINOPASCAL);
-        row2.createCell(12).setCellValue(contSIMPLEPASCAL);
-        row2.createCell(13).setCellValue(contSTATU);
-        row2.createCell(14).setCellValue(contFUNCION);
-        row2.createCell(15).setCellValue(contASIG);
-        row2.createCell(16).setCellValue(contARR);
-        
-        
-        return listaErrores;
-        
-    }
-    
-    public void prueba(){
-        System.out.println("2 y 2" + "regresa: " + verificarMatriz(2, 2));
-    }
-    
-    public int verificarMatriz(int fila, int columna){
-        return Integer.parseInt(matriz[fila - 1][columna - 1]);
     }
 
     /** Revisa que el id esté declarado en un ámbito visible; si no, agrega el error 540 o 541 y regresa false. */
@@ -1562,7 +956,7 @@ public class Sintaxis {
 
     /** Igual, pero con registrar en false no escribe la fila 1100 (los errores 540/541 sí se agregan). */
     private boolean verificarSimbolo(Token token, boolean registrar) {
-        ambitos = conexionDB.verificarSimbolo(token.getLexema());
+        ambitos = tablaSimbolos.ambitosDe(token.getLexema());
 
         if(!ambitos.isEmpty()){
             boolean coincide = false;
@@ -1598,14 +992,14 @@ public class Sintaxis {
 
     /** Inserta el id en el ámbito actual; si ya existe en él agrega el error 542. */
     private boolean insertarSimbolo(Token token, String tipo, String clase) {
-        ambitos = conexionDB.buscarPorId(token.getLexema());
+        ambitos = tablaSimbolos.ambitosDe(token.getLexema());
         if(ambitos.contains(pilaAmbitos.peek())){
             erroresAmbitosCont++;
             erroresAmbitos.put(pilaAmbitos.peek(), erroresAmbitos.get(pilaAmbitos.peek()) + 1);
             listaErrores.add(new Error(542, token.getLinea(), token.getLexema(), TipoError.AMBITO));
             return false;
         }
-        return conexionDB.insertarVariable(token.getLexema(), tipo, clase, pilaAmbitos.peek(), token.getLinea());
+        return tablaSimbolos.insertarVariable(token.getLexema(), tipo, clase, pilaAmbitos.peek(), token.getLinea());
     }
 
     /**
@@ -1730,7 +1124,7 @@ public class Sintaxis {
 
     /** Clase del símbolo (Variable, Parametro, Arreglo, Función...) visible desde el ámbito actual, o null si no existe. */
     private String claseDeSimbolo(String lexema) {
-        List<Simbolo> simbolos = conexionDB.mostrarSimbolos();
+        List<Simbolo> simbolos = tablaSimbolos.getSimbolos();
         for(int i = pilaAmbitos.size() - 1; i >= 0; i--){
             for(Simbolo simbolo: simbolos){
                 if(simbolo.getId().equals(lexema) && simbolo.getAmbito() == pilaAmbitos.get(i)){

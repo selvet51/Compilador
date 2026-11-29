@@ -3,6 +3,7 @@ package com.mycompany.compilador;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.FileDialog;
 import java.awt.Font;
@@ -16,6 +17,11 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Vector;
+import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -27,6 +33,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.SwingWorker;
+import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -37,6 +45,27 @@ public class FrameLexico extends JFrame implements ActionListener {
     private static final Color FILA_PAR = Color.WHITE;
     private static final Color FILA_IMPAR = new Color(242, 245, 250);
     private static final String[] TIPOS_ERROR = {"Léxico", "Sintáxis", "Ámbitos", "Semántica 1", "Semántica 2", "Semántica 3"};
+    /** Cómo se nombra cada tipo de error en el mensaje final (mismo orden que TIPOS_ERROR). */
+    private static final String[] RESUMEN_ERROR = {"en léxico", "de sintáxis", "de ámbito", "de semántica 1",
+        "de semántica 2 (reglas)", "de semántica 3 (funciones)"};
+    private static final Border MARGEN_CELDA = BorderFactory.createEmptyBorder(0, 6, 0, 6);
+    /** Color de fondo de las filas de errores por tipo: {par, impar}. */
+    private static final Map<String, Color[]> COLORES_ERROR = new HashMap<>();
+
+    static {
+        colorError("Léxico", new Color(255, 236, 236));
+        colorError("Sintáxis", new Color(255, 244, 226));
+        colorError("Ámbitos", new Color(232, 242, 255));
+        colorError("Semántica 1", new Color(240, 234, 255));
+        colorError("Semántica 2", new Color(230, 246, 234));
+        colorError("Semántica 3", new Color(255, 249, 219));
+    }
+
+    /** Las filas impares un poco más oscuras para que se distingan entre sí. */
+    private static void colorError(String tipo, Color base) {
+        Color impar = new Color(Math.max(base.getRed() - 12, 0), Math.max(base.getGreen() - 12, 0), Math.max(base.getBlue() - 12, 0));
+        COLORES_ERROR.put(tipo, new Color[]{base, impar});
+    }
 
     JPanel panelPrincipal;
 
@@ -65,6 +94,7 @@ public class FrameLexico extends JFrame implements ActionListener {
         this.setSize(1300, 750);
 
         analizador = new Lexico();
+        precalentar();
 
         panelPrincipal = new JPanel(new BorderLayout());
 
@@ -196,7 +226,7 @@ public class FrameLexico extends JFrame implements ActionListener {
                 setBackground(colorFila(tabla, fila));
             }
             setToolTipText(valor == null ? null : valor.toString());
-            setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+            setBorder(MARGEN_CELDA);
             return this;
         }
 
@@ -210,19 +240,11 @@ public class FrameLexico extends JFrame implements ActionListener {
         @Override
         protected Color colorFila(JTable tabla, int fila) {
             Object tipo = tabla.getModel().getValueAt(tabla.convertRowIndexToModel(fila), 4);
-            Color base;
-            switch (tipo == null ? "" : tipo.toString()) {
-                case "Léxico": base = new Color(255, 236, 236); break;
-                case "Sintáxis": base = new Color(255, 244, 226); break;
-                case "Ámbitos": base = new Color(232, 242, 255); break;
-                case "Semántica 1": base = new Color(240, 234, 255); break;
-                case "Semántica 2": base = new Color(230, 246, 234); break;
-                case "Semántica 3": base = new Color(255, 249, 219); break;
-                default: return super.colorFila(tabla, fila);
+            Color[] colores = tipo == null ? null : COLORES_ERROR.get(tipo.toString());
+            if (colores == null) {
+                return super.colorFila(tabla, fila);
             }
-            // Las filas impares un poco más oscuras para que se distingan entre sí.
-            return fila % 2 == 0 ? base
-                    : new Color(Math.max(base.getRed() - 12, 0), Math.max(base.getGreen() - 12, 0), Math.max(base.getBlue() - 12, 0));
+            return colores[fila % 2];
         }
     }
 
@@ -235,12 +257,15 @@ public class FrameLexico extends JFrame implements ActionListener {
         }
 
         file = new File(dialogo.getDirectory(), dialogo.getFile());
-        textArea.setText("");
+        // Se arma todo el texto y se pone de una vez (append por línea redibuja el editor cada vez).
+        StringBuilder contenido = new StringBuilder();
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = br.readLine()) != null) {
-                textArea.append(line + "\n");
+                contenido.append(line).append('\n');
             }
+            textArea.setText(contenido.toString());
+            textArea.setCaretPosition(0);
         } catch (IOException ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "No se pudo leer el archivo:\n" + ex.getMessage(),
@@ -313,45 +338,140 @@ public class FrameLexico extends JFrame implements ActionListener {
         }
     }
 
-    /** Compila el código del editor y llena las tablas de tokens y errores. */
+    /**
+     * Carga en segundo plano las tablas del compilador y las clases de Apache POI, para que la
+     * primera compilación no tenga que esperar a que se lean (es lo que más tarda la primera vez).
+     */
+    private static void precalentar() {
+        Thread hilo = new Thread(() -> {
+            try {
+                Lexico.precalentar();
+            } catch (Throwable ignorado) {
+                // Solo es para ganar tiempo; si falla, se cargará al compilar.
+            }
+        }, "precalentar");
+        hilo.setDaemon(true);
+        hilo.setPriority(Thread.MIN_PRIORITY);
+        hilo.start();
+    }
+
+    /**
+     * Compila el código del editor en segundo plano (la ventana no se congela) y al terminar llena
+     * las tablas, muestra el resumen de errores por sección y ofrece guardar el Excel.
+     */
     private void compilar() {
-        try {
-            analizador.consultar(textArea.getText());
-        } catch (IOException ex) {
-            System.getLogger(FrameLexico.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-        }
+        String texto = textArea.getText();
+        botonCompilar.setEnabled(false);
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
-        modeloTokens.setRowCount(0);
-        for (Token token : analizador.getListaTokens()) {
-            modeloTokens.addRow(new Object[]{token.getNumeroToken(), token.getLexema(), token.getLinea()});
-        }
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                analizador.consultar(texto);
+                return null;
+            }
 
-        modeloErrores.setRowCount(0);
-        for (Error error : analizador.getListaErrores()) {
-            modeloErrores.addRow(new Object[]{error.getNumeroError(), error.getDescripcion(), error.getLexema(),
-                error.getLinea(), error.getTipoError()});
-        }
+            @Override
+            protected void done() {
+                botonCompilar.setEnabled(true);
+                setCursor(Cursor.getDefaultCursor());
 
-        bordeTokens.setTitle("Tokens (" + analizador.getListaTokens().size() + ")");
+                Throwable fallo = null;
+                try {
+                    get();
+                } catch (ExecutionException ex) {
+                    fallo = ex.getCause();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                // Un IOException aquí es al escribir el Excel: el análisis sí terminó y se muestra.
+                if (fallo != null && !(fallo instanceof IOException)) {
+                    fallo.printStackTrace();
+                    JOptionPane.showMessageDialog(FrameLexico.this, "No se pudo compilar:\n" + fallo.getMessage(),
+                            "Compilar", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                int[] porTipo = mostrarResultados();
+                mostrarResumen(porTipo);
+
+                if (fallo != null) {
+                    JOptionPane.showMessageDialog(FrameLexico.this, "No se pudo escribir el Excel (¿está abierto en otro programa?):\n"
+                            + fallo.getMessage(), "Compilar", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                ultimoExcel = new File(Lexico.NOMBRE_EXCEL).getAbsoluteFile();
+                botonGuardar.setEnabled(true);
+                botonAbrir.setEnabled(true);
+                guardarExcel();
+            }
+        }.execute();
+    }
+
+    /** Llena las tablas de tokens y errores y sus títulos; regresa cuántos errores hay de cada tipo. */
+    private int[] mostrarResultados() {
+        List<Token> tokens = analizador.getListaTokens();
+        List<Error> errores = analizador.getListaErrores();
+
+        Vector<Vector<Object>> filasTokens = new Vector<>(tokens.size());
+        for (Token token : tokens) {
+            filasTokens.add(fila(token.getNumeroToken(), token.getLexema(), token.getLinea()));
+        }
+        llenar(modeloTokens, filasTokens);
+
         int[] porTipo = new int[TIPOS_ERROR.length];
-        for (Error error : analizador.getListaErrores()) {
+        Vector<Vector<Object>> filasErrores = new Vector<>(errores.size());
+        for (Error error : errores) {
+            filasErrores.add(fila(error.getNumeroError(), error.getDescripcion(), error.getLexema(),
+                    error.getLinea(), error.getTipoError()));
             for (int i = 0; i < TIPOS_ERROR.length; i++) {
                 if (TIPOS_ERROR[i].equals(error.getTipoError())) {
                     porTipo[i]++;
                 }
             }
         }
-        StringBuilder titulo = new StringBuilder("Errores (" + analizador.getListaErrores().size() + "):");
+        llenar(modeloErrores, filasErrores);
+
+        bordeTokens.setTitle("Tokens (" + tokens.size() + ")");
+        StringBuilder titulo = new StringBuilder("Errores (" + errores.size() + "):");
         for (int i = 0; i < TIPOS_ERROR.length; i++) {
             titulo.append(i == 0 ? "  " : "  ·  ").append(TIPOS_ERROR[i]).append(" ").append(porTipo[i]);
         }
         bordeErrores.setTitle(titulo.toString());
         repaint();
+        return porTipo;
+    }
 
-        ultimoExcel = new File(Lexico.NOMBRE_EXCEL).getAbsoluteFile();
-        botonGuardar.setEnabled(true);
-        botonAbrir.setEnabled(true);
-        guardarExcel();
+    /** El único mensaje de la compilación: cuántos errores hay en cada sección. */
+    private void mostrarResumen(int[] porTipo) {
+        StringBuilder mensaje = new StringBuilder();
+        for (int i = 0; i < TIPOS_ERROR.length; i++) {
+            mensaje.append("Hay un total de ").append(porTipo[i]).append(" error(es) ").append(RESUMEN_ERROR[i]).append(".\n");
+        }
+        if (analizador.isSintaxisDetenida()) {
+            mensaje.append("\nEl análisis sintáctico se detuvo antes de llegar al final del programa.");
+        }
+        JOptionPane.showMessageDialog(this, mensaje.toString().trim(), "Compilación terminada", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static Vector<Object> fila(Object... valores) {
+        Vector<Object> fila = new Vector<>(valores.length);
+        for (Object valor : valores) {
+            fila.add(valor);
+        }
+        return fila;
+    }
+
+    /** Reemplaza todas las filas del modelo con un solo aviso a la tabla (addRow avisa por cada fila). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void llenar(DefaultTableModel modelo, Vector<Vector<Object>> filas) {
+        modelo.setRowCount(0);
+        if (filas.isEmpty()) {
+            return;
+        }
+        ((Vector) modelo.getDataVector()).addAll(filas);
+        modelo.fireTableRowsInserted(0, filas.size() - 1);
     }
 
     @Override

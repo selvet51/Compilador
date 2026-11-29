@@ -14,8 +14,9 @@ public class Simbolo {
     private String clase;
     private int ambito;
     private String tamaño_arreglo;
-    private int dimension_arreglo;
-    private int numero_parametros;
+    // Integer para poder guardar NULL en la base de datos, como hacían los procedimientos.
+    private Integer dimension_arreglo;
+    private Integer numero_parametros;
     private String pertenece_funcion;
     private int linea;
     
@@ -71,7 +72,13 @@ public class Simbolo {
         this.tamaño_arreglo = tamaño_arreglo;
     }
 
+    /** Dimensiones del arreglo; 0 si no es arreglo (NULL en la base de datos). */
     public int getDimension_arreglo() {
+        return dimension_arreglo == null ? 0 : dimension_arreglo;
+    }
+
+    /** Valor tal como va a la base de datos (null si no es arreglo). */
+    public Integer getDimensionArregloBD() {
         return dimension_arreglo;
     }
 
@@ -79,7 +86,13 @@ public class Simbolo {
         this.dimension_arreglo = dimension_arreglo;
     }
 
+    /** Número de parámetros; 0 si no tiene (NULL en la base de datos). */
     public int getNumero_parametros() {
+        return numero_parametros == null ? 0 : numero_parametros;
+    }
+
+    /** Valor tal como va a la base de datos (null si no tiene). */
+    public Integer getNumeroParametrosBD() {
         return numero_parametros;
     }
 
