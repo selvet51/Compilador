@@ -1986,12 +1986,20 @@ public class Sintaxis {
      */
     private void emitir(String etiqueta, String accion, String valor1, String valor2, String resultado) {
         ultimaFila = null;
+        int[] cuenta = contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24]);
+        // Los métodos (DEF y Main) se cuentan en Cont-CI aunque ya no se genere código por un error.
+        boolean metodo = accion.equals("Metodo");
+        if(metodo){
+            cuenta[23]++;
+            if(!valor1.equals("Main")){
+                cuenta[22]++;
+            }
+        }
         if(hayErroresPrevios || !listaErrores.isEmpty()){
             return;
         }
         ultimaFila = new String[]{etiqueta, accion, valor1, valor2, resultado};
         codigoIntermedio.add(ultimaFila);
-        int[] cuenta = contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24]);
         if(!etiqueta.isEmpty()){
             if(etiqueta.startsWith("if-E")) cuenta[17]++;
             else if(etiqueta.startsWith("For-E")) cuenta[18]++;
@@ -2008,10 +2016,8 @@ public class Sintaxis {
         else if(ACCIONES_TURNO.contains(accion)) cuenta[14]++;
         else if(accion.equals("JF")) cuenta[15]++;
         else if(accion.equals("JMP") || accion.equals("JT")) cuenta[16]++; // el JT del do-while cuenta como salto
-        else if(accion.equals("Metodo")){
-            cuenta[23]++;
+        else if(metodo){
             if(!valor1.equals("Main")){
-                cuenta[22]++;
                 // Una función (no un procedimiento) tiene su temporal de retorno TDnombre, de su tipo.
                 Funcion funcion = pilaFunciones.isEmpty() ? null : pilaFunciones.peek();
                 if(funcion != null && !funcion.procedimiento && funcion.tipo < 8){
