@@ -7,6 +7,13 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.FileDialog;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.Shape;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
@@ -25,10 +32,21 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Vector;
 import java.util.concurrent.ExecutionException;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.KeyStroke;
+import javax.swing.JTextField;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.Element;
+import javax.swing.text.Highlighter;
+import javax.swing.text.JTextComponent;
+import javax.swing.undo.UndoManager;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -95,6 +113,18 @@ public class FrameLexico extends JFrame implements ActionListener {
     // Título de la ventana sin el nombre del archivo cargado.
     String tituloBase;
 
+    NumerosDeLinea numeros;
+    final UndoManager deshacer = new UndoManager();
+    // Barra de búsqueda (Ctrl+F)
+    JPanel barraBuscar;
+    JTextField campoBuscar;
+    JLabel avisoBuscar;
+    // Barra de estado
+    JLabel estadoArchivo, estadoCursor, estadoCompilacion;
+    // Resaltado de las líneas con error
+    final List<Object> marcasError = new ArrayList<>();
+    private static final Color FONDO_LINEA_ERROR = new Color(255, 0, 0, 38);
+
     Lexico analizador;
 
     public FrameLexico(String title) {
@@ -113,22 +143,17 @@ public class FrameLexico extends JFrame implements ActionListener {
         JPanel panelCodigo = new JPanel(new BorderLayout());
 
         JLabel titulo = new JLabel("Editor de Código");
-        panelCodigo.add(titulo, BorderLayout.NORTH);
+        JPanel norteCodigo = new JPanel(new BorderLayout());
+        norteCodigo.add(titulo, BorderLayout.NORTH);
+        norteCodigo.add(crearBarraBuscar(), BorderLayout.SOUTH);
+        panelCodigo.add(norteCodigo, BorderLayout.NORTH);
 
         textArea = new JTextArea();
         textArea.setEditable(true);
-
-        JTextArea lineNumbers = new JTextArea("1");
-        lineNumbers.setEditable(false);
-        lineNumbers.setBackground(Color.LIGHT_GRAY);
-
-        StringBuilder sb = new StringBuilder();
-
-        for (int i = 1; i <= 500; i++) {
-            sb.append(i).append("\n");
-        }
-
-        lineNumbers.setText(sb.toString());
+        textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        textArea.setTabSize(4);
+        textArea.getDocument().addUndoableEditListener(e -> deshacer.addEdit(e.getEdit()));
+        textArea.addCaretListener(e -> actualizarCursor());
 
         scrollCodigo = new JScrollPane(
                 textArea,
@@ -136,7 +161,8 @@ public class FrameLexico extends JFrame implements ActionListener {
                 JScrollPane.HORIZONTAL_SCROLLBAR_ALWAYS
         );
 
-        scrollCodigo.setRowHeaderView(lineNumbers);
+        numeros = new NumerosDeLinea(textArea);
+        scrollCodigo.setRowHeaderView(numeros);
 
         panelCodigo.add(scrollCodigo, BorderLayout.CENTER);
 
@@ -198,6 +224,11 @@ public class FrameLexico extends JFrame implements ActionListener {
         splitPane.setDividerLocation(600);
 
         panelPrincipal.add(splitPane, BorderLayout.CENTER);
+        panelPrincipal.add(crearBarraEstado(), BorderLayout.SOUTH);
+
+        irALineaConDobleClic(tablaTokens, 2);
+        irALineaConDobleClic(tablaErrores, 3);
+        instalarAtajos();
 
         // Arrastrar un archivo a la ventana lo carga en el editor (como el botón "Escoger Archivo").
         for (JComponent componente : new JComponent[]{textArea, panelPrincipal, tablaTokens, tablaErrores,
@@ -286,9 +317,13 @@ public class FrameLexico extends JFrame implements ActionListener {
                 contenido.append(line).append('\n');
             }
             file = archivo;
+            limpiarMarcasError();
             textArea.setText(contenido.toString());
             textArea.setCaretPosition(0);
+            deshacer.discardAllEdits(); // no se puede "deshacer" la carga del archivo
             setTitle(tituloBase + " - " + archivo.getName());
+            estadoArchivo.setText(archivo.getName());
+            estadoCompilacion.setText(" ");
         } catch (IOException ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "No se pudo leer el archivo:\n" + ex.getMessage(),
@@ -484,6 +519,8 @@ public class FrameLexico extends JFrame implements ActionListener {
         String texto = textArea.getText();
         botonCompilar.setEnabled(false);
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        estadoCompilacion.setText("Compilando...");
+        long inicio = System.nanoTime();
 
         new SwingWorker<Void, Void>() {
             @Override
@@ -508,6 +545,7 @@ public class FrameLexico extends JFrame implements ActionListener {
                 }
                 // Un IOException aquí es al escribir el Excel: el análisis sí terminó y se muestra.
                 if (fallo != null && !(fallo instanceof IOException)) {
+                    estadoCompilacion.setText("No se pudo compilar");
                     fallo.printStackTrace();
                     JOptionPane.showMessageDialog(FrameLexico.this, "No se pudo compilar:\n" + fallo.getMessage(),
                             "Compilar", JOptionPane.ERROR_MESSAGE);
@@ -515,6 +553,10 @@ public class FrameLexico extends JFrame implements ActionListener {
                 }
 
                 int[] porTipo = mostrarResultados();
+                marcarLineasConError();
+                int total = analizador.getListaErrores().size();
+                estadoCompilacion.setText(String.format("Compilado en %.1f s: %s", (System.nanoTime() - inicio) / 1e9,
+                        total == 0 ? "sin errores" : total + (total == 1 ? " error" : " errores")));
                 mostrarResumen(porTipo);
 
                 if (fallo != null) {
@@ -593,6 +635,246 @@ public class FrameLexico extends JFrame implements ActionListener {
         }
         ((Vector) modelo.getDataVector()).addAll(filas);
         modelo.fireTableRowsInserted(0, filas.size() - 1);
+    }
+
+    // ===================== Usabilidad del editor =====================
+
+    /** Barra de búsqueda (Ctrl+F): oculta hasta que se pide. */
+    private JPanel crearBarraBuscar() {
+        barraBuscar = new JPanel();
+        barraBuscar.setLayout(new BoxLayout(barraBuscar, BoxLayout.X_AXIS));
+        barraBuscar.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        campoBuscar = new JTextField(18);
+        JButton anterior = new JButton("Anterior");
+        JButton siguiente = new JButton("Siguiente");
+        JButton cerrar = new JButton("x");
+        avisoBuscar = new JLabel(" ");
+        avisoBuscar.setForeground(new Color(180, 0, 0));
+        anterior.addActionListener(e -> buscar(false));
+        siguiente.addActionListener(e -> buscar(true));
+        cerrar.addActionListener(e -> cerrarBuscar());
+        cerrar.setToolTipText("Cerrar (Esc)");
+        campoBuscar.addActionListener(e -> buscar((e.getModifiers() & ActionEvent.SHIFT_MASK) == 0));
+        campoBuscar.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cerrar");
+        campoBuscar.getActionMap().put("cerrar", accion(this::cerrarBuscar));
+        barraBuscar.add(new JLabel("Buscar: "));
+        barraBuscar.add(campoBuscar);
+        barraBuscar.add(Box.createHorizontalStrut(4));
+        barraBuscar.add(anterior);
+        barraBuscar.add(siguiente);
+        barraBuscar.add(Box.createHorizontalStrut(6));
+        barraBuscar.add(avisoBuscar);
+        barraBuscar.add(Box.createHorizontalGlue());
+        barraBuscar.add(cerrar);
+        barraBuscar.setVisible(false);
+        return barraBuscar;
+    }
+
+    private void abrirBuscar() {
+        barraBuscar.setVisible(true);
+        String seleccion = textArea.getSelectedText();
+        if (seleccion != null && !seleccion.contains("\n")) {
+            campoBuscar.setText(seleccion);
+        }
+        campoBuscar.selectAll();
+        campoBuscar.requestFocusInWindow();
+        revalidate();
+    }
+
+    private void cerrarBuscar() {
+        barraBuscar.setVisible(false);
+        avisoBuscar.setText(" ");
+        textArea.requestFocusInWindow();
+        revalidate();
+    }
+
+    /** Busca el texto (sin distinguir mayúsculas) hacia adelante o hacia atrás, dando la vuelta al llegar al extremo. */
+    private void buscar(boolean adelante) {
+        String buscado = campoBuscar.getText().toLowerCase();
+        if (buscado.isEmpty()) {
+            return;
+        }
+        String texto = textArea.getText().toLowerCase();
+        int pos;
+        if (adelante) {
+            pos = texto.indexOf(buscado, textArea.getSelectionEnd());
+            if (pos < 0) {
+                pos = texto.indexOf(buscado);
+            }
+        } else {
+            pos = texto.lastIndexOf(buscado, textArea.getSelectionStart() - 1);
+            if (pos < 0) {
+                pos = texto.lastIndexOf(buscado);
+            }
+        }
+        if (pos < 0) {
+            avisoBuscar.setText("No se encontró");
+            return;
+        }
+        avisoBuscar.setText(" ");
+        seleccionarYMostrar(pos, pos + buscado.length());
+    }
+
+    /** Selecciona ese rango del editor, lo hace visible y mantiene la selección pintada aunque el foco esté en otro lado. */
+    private void seleccionarYMostrar(int desde, int hasta) {
+        textArea.select(desde, hasta);
+        textArea.getCaret().setSelectionVisible(true);
+        try {
+            Rectangle2D r = textArea.modelToView2D(desde);
+            if (r != null) {
+                Rectangle visible = r.getBounds();
+                visible.height *= 3; // un poco de contexto debajo
+                textArea.scrollRectToVisible(visible);
+            }
+        } catch (BadLocationException ignorado) {
+            // posición inválida: no se mueve la vista
+        }
+    }
+
+    /** Lleva el cursor a esa línea (desde 1) y la selecciona completa. */
+    private void irALinea(int linea) {
+        Element raiz = textArea.getDocument().getDefaultRootElement();
+        if (linea < 1 || linea > raiz.getElementCount()) {
+            return;
+        }
+        Element elemento = raiz.getElement(linea - 1);
+        int fin = Math.min(elemento.getEndOffset() - 1, textArea.getDocument().getLength());
+        textArea.requestFocusInWindow();
+        seleccionarYMostrar(elemento.getStartOffset(), fin);
+    }
+
+    /** Doble clic en una fila de la tabla: el editor salta a la línea de esa fila. */
+    private void irALineaConDobleClic(JTable tabla, int columnaLinea) {
+        tabla.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() != 2) {
+                    return;
+                }
+                int fila = tabla.rowAtPoint(e.getPoint());
+                if (fila < 0) {
+                    return;
+                }
+                Object valor = tabla.getModel().getValueAt(tabla.convertRowIndexToModel(fila), columnaLinea);
+                if (valor instanceof Number) {
+                    irALinea(((Number) valor).intValue());
+                }
+            }
+        });
+    }
+
+    /** Pinta las líneas con error en el editor y en los números de línea; el tooltip del número las describe. */
+    private void marcarLineasConError() {
+        limpiarMarcasError();
+        Map<Integer, StringBuilder> porLinea = new TreeMap<>();
+        for (Error error : analizador.getListaErrores()) {
+            porLinea.computeIfAbsent(error.getLinea(), k -> new StringBuilder())
+                    .append(porLinea.get(error.getLinea()).length() == 0 ? "" : "<br>")
+                    .append(error.getNumeroError()).append(" (").append(error.getTipoError()).append("): ")
+                    .append(html(error.getDescripcion())).append(" [").append(html(error.getLexema())).append(']');
+        }
+        Element raiz = textArea.getDocument().getDefaultRootElement();
+        Map<Integer, String> tooltips = new TreeMap<>();
+        Highlighter.HighlightPainter pintor = new PintorLinea();
+        for (Map.Entry<Integer, StringBuilder> entrada : porLinea.entrySet()) {
+            int linea = entrada.getKey();
+            if (linea < 1 || linea > raiz.getElementCount()) {
+                continue;
+            }
+            tooltips.put(linea, "<html>" + entrada.getValue() + "</html>");
+            int inicio = raiz.getElement(linea - 1).getStartOffset();
+            try {
+                marcasError.add(textArea.getHighlighter().addHighlight(inicio, inicio, pintor));
+            } catch (BadLocationException ignorado) {
+                // la línea ya no existe
+            }
+        }
+        numeros.setErrores(tooltips);
+    }
+
+    private void limpiarMarcasError() {
+        for (Object marca : marcasError) {
+            textArea.getHighlighter().removeHighlight(marca);
+        }
+        marcasError.clear();
+        if (numeros != null) {
+            numeros.setErrores(java.util.Collections.emptyMap());
+        }
+    }
+
+    private static String html(String texto) {
+        return texto == null ? "" : texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", " ");
+    }
+
+    /** Fondo rojo claro de todo el ancho para la línea donde está la marca (translúcido: deja ver la selección). */
+    private static class PintorLinea implements Highlighter.HighlightPainter {
+        @Override
+        public void paint(Graphics g, int p0, int p1, Shape limites, JTextComponent c) {
+            try {
+                Rectangle2D r = c.modelToView2D(p0);
+                if (r != null) {
+                    g.setColor(FONDO_LINEA_ERROR);
+                    g.fillRect(0, (int) r.getY(), c.getWidth(), (int) r.getHeight());
+                }
+            } catch (BadLocationException ignorado) {
+                // la línea ya no existe
+            }
+        }
+    }
+
+    /** Barra de estado: archivo, posición del cursor y resultado de la última compilación. */
+    private JPanel crearBarraEstado() {
+        JPanel barra = new JPanel(new BorderLayout(20, 0));
+        barra.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(200, 200, 200)),
+                BorderFactory.createEmptyBorder(3, 8, 3, 8)));
+        estadoArchivo = new JLabel("Sin archivo");
+        estadoCursor = new JLabel("Lín 1, Col 1");
+        estadoCompilacion = new JLabel(" ");
+        barra.add(estadoArchivo, BorderLayout.WEST);
+        barra.add(estadoCursor, BorderLayout.CENTER);
+        barra.add(estadoCompilacion, BorderLayout.EAST);
+        return barra;
+    }
+
+    private void actualizarCursor() {
+        if (estadoCursor == null) {
+            return;
+        }
+        int pos = textArea.getCaretPosition();
+        Element raiz = textArea.getDocument().getDefaultRootElement();
+        int linea = raiz.getElementIndex(pos);
+        int columna = pos - raiz.getElement(linea).getStartOffset();
+        estadoCursor.setText("Lín " + (linea + 1) + ", Col " + (columna + 1));
+    }
+
+    /** Deshacer/Rehacer en el editor y Ctrl+F en toda la ventana. */
+    private void instalarAtajos() {
+        int ctrl = java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        textArea.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl), "deshacer");
+        textArea.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_Y, ctrl), "rehacer");
+        textArea.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_Z, ctrl | java.awt.event.InputEvent.SHIFT_DOWN_MASK), "rehacer");
+        textArea.getActionMap().put("deshacer", accion(() -> {
+            if (deshacer.canUndo()) {
+                deshacer.undo();
+            }
+        }));
+        textArea.getActionMap().put("rehacer", accion(() -> {
+            if (deshacer.canRedo()) {
+                deshacer.redo();
+            }
+        }));
+        getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_F, ctrl), "buscar");
+        getRootPane().getActionMap().put("buscar", accion(this::abrirBuscar));
+    }
+
+    private static AbstractAction accion(Runnable r) {
+        return new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                r.run();
+            }
+        };
     }
 
     @Override
