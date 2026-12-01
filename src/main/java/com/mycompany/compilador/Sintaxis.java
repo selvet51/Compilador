@@ -262,7 +262,8 @@ public class Sintaxis {
     // ===== Código intermedio (cuádruplos) =====
     // Cada fila: etiqueta, acción, valor 1, valor 2, resultado. Se deja de generar en cuanto hay un error.
     private List<String[]> codigoIntermedio = new ArrayList<>();
-    private boolean hayErroresPrevios = false;
+    // Posición (en la lista de tokens) del primer error léxico; -1 si no hubo.
+    private int primerErrorLexico = -1;
     // Contadores de la hoja Cont-CI por ámbito: 8 tipos de temporal, 9 acciones, 5 etiquetas, DEF y main.
     private Map<Integer, int[]> contadoresCI = new TreeMap<>();
     private int etiquetasIf, etiquetasFor, etiquetasDo, etiquetasWhile, etiquetasSwitch;
@@ -288,8 +289,20 @@ public class Sintaxis {
     private static final Set<String> ACCIONES_TURNO = Set.of("<<", ">>", ">>>");
     // Contadores de la hoja "Semántica 3": por función ("pow") y por parámetro ("pow_p1"): {veces, aceptados, errores}.
     private Map<String, int[]> contadoresFunciones = new HashMap<>();
-    private Map<Integer, int[]> temporalesPorLinea = new TreeMap<>();
-    private Map<Integer, List<String>> asignacionesPorLinea = new TreeMap<>();
+    /** Una fila de la hoja "Semántica 1": una asignación con los temporales de su lado derecho. */
+    private static class FilaAsignacion {
+        final String texto;
+        final int[] temporales;
+
+        FilaAsignacion(String texto, int[] temporales) {
+            this.texto = texto;
+            this.temporales = temporales;
+        }
+    }
+    // Asignaciones de cada línea, en orden (una fila por asignación, como en la referencia).
+    private Map<Integer, List<FilaAsignacion>> asignacionesPorLinea = new TreeMap<>();
+    // Temporales del lado derecho de la asignación que se está leyendo.
+    private int[] temporalesAsignacion = new int[9];
     // Hoja "Semántica 1": solo cuentan los temporales del lado derecho de una asignación (entre 812 y 813).
     private boolean enLadoDerecho;
     // Destino de la asignación cuando es un elemento de arreglo: "#DL[#Di]" (null = el id solo).
@@ -711,6 +724,7 @@ public class Sintaxis {
             case 812: //ACTIVAR ZONA DE INFIJO A PREFIJO (lado derecho de una asignación)
                 insertandoPrefijo = true;
                 enLadoDerecho = true;
+                temporalesAsignacion = new int[9];
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 break;
@@ -1218,8 +1232,10 @@ public class Sintaxis {
     private void llenarSemantica() {
         Map<Integer, Integer> erroresPorLinea = new TreeMap<>();
         for(Error error: listaErrores){
-            // Errores de tipos en operaciones y asignaciones incompatibles (555).
-            if(error.getTipoError().equals("Semántica 1") || error.getNumeroError() == 555){
+            // Errores de tipos en operaciones (547-554, también los de una asignación compuesta como -=)
+            // y asignaciones incompatibles (555).
+            int numero = error.getNumeroError();
+            if(error.getTipoError().equals("Semántica 1") || (numero >= 547 && numero <= 555)){
                 erroresPorLinea.merge(error.getLinea(), 1, Integer::sum);
             }
         }
@@ -1233,22 +1249,27 @@ public class Sintaxis {
         int fila = 0;
 
         for(int linea: lineas){
-            Row row = sheetSemantica.createRow(++fila);
-            celdaCentrada(row, 0).setCellValue(linea);
-
-            int[] temporales = temporalesPorLinea.getOrDefault(linea, new int[9]);
-            for(int i = 0; i < 9; i++){
-                celdaCentrada(row, i + 1).setCellValue(temporales[i]);
-                totalTemporales[i] += temporales[i];
+            List<FilaAsignacion> asignaciones = new ArrayList<>(asignacionesPorLinea.getOrDefault(linea, Collections.emptyList()));
+            if(asignaciones.isEmpty()){
+                asignaciones.add(new FilaAsignacion("", new int[9])); // línea solo con errores
             }
-
-            List<String> asignaciones = asignacionesPorLinea.getOrDefault(linea, Collections.emptyList());
-            celdaCentrada(row, 10).setCellValue(String.join("; ", asignaciones));
-            totalAsignaciones += asignaciones.size();
-
-            int errores = erroresPorLinea.getOrDefault(linea, 0);
-            celdaCentrada(row, 11).setCellValue(errores);
-            totalErrores += errores;
+            // Una fila por asignación; los errores de la línea van en la primera.
+            for(int k = 0; k < asignaciones.size(); k++){
+                FilaAsignacion asignacion = asignaciones.get(k);
+                Row row = sheetSemantica.createRow(++fila);
+                celdaCentrada(row, 0).setCellValue(linea);
+                for(int i = 0; i < 9; i++){
+                    celdaCentrada(row, i + 1).setCellValue(asignacion.temporales[i]);
+                    totalTemporales[i] += asignacion.temporales[i];
+                }
+                celdaCentrada(row, 10).setCellValue(asignacion.texto);
+                if(!asignacion.texto.isEmpty()){
+                    totalAsignaciones++;
+                }
+                int errores = k == 0 ? erroresPorLinea.getOrDefault(linea, 0) : 0;
+                celdaCentrada(row, 11).setCellValue(errores);
+                totalErrores += errores;
+            }
         }
 
         Row rowTotales = sheetSemantica.createRow(++fila);
@@ -1270,7 +1291,7 @@ public class Sintaxis {
         int tipoResultado = tipoValor;
         String destino = destinoSemantica != null ? destinoSemantica : tokenAsignado.getLexema();
         asignacionesPorLinea.computeIfAbsent(tokenAsignado.getLinea(), k -> new ArrayList<>())
-                .add(destino + " -> " + textoValor(resultado));
+                .add(new FilaAsignacion(destino + " -> " + textoValor(resultado), temporalesAsignacion.clone()));
 
         // Clave 1080: como en los compiladores de referencia, solo se revisa que el for tenga inicialización
         // (aquí la tiene); el caso sin asignación da ERROR en la acción 842.
@@ -1989,9 +2010,17 @@ public class Sintaxis {
 
     // ===================== CÓDIGO INTERMEDIO =====================
 
-    /** Si hubo errores léxicos no se genera código intermedio. */
-    public void setHayErroresPrevios(boolean hayErroresPrevios) {
-        this.hayErroresPrevios = hayErroresPrevios;
+    /** Posición en la lista de tokens donde apareció el primer error léxico (-1 si no hubo). */
+    public void setPrimerErrorLexico(int posicionToken) {
+        this.primerErrorLexico = posicionToken;
+    }
+
+    /**
+     * Si ya no se genera código intermedio: hay algún error (sintáctico, de ámbito o semántico), o el análisis
+     * ya llegó al punto del primer error léxico. Así todos los errores cortan donde aparecen en el código.
+     */
+    private boolean codigoCortado() {
+        return !listaErrores.isEmpty() || (primerErrorLexico >= 0 && posicionToken >= primerErrorLexico);
     }
 
     /**
@@ -2014,7 +2043,7 @@ public class Sintaxis {
                 }
             }
         }
-        if(hayErroresPrevios || !listaErrores.isEmpty()){
+        if(codigoCortado()){
             return;
         }
         ultimaFila = new String[]{etiqueta, accion, valor1, valor2, resultado};
@@ -2040,7 +2069,7 @@ public class Sintaxis {
     /** Nuevo temporal del tipo dado (TDec1, Texp2...), contado en Cont-CI si se está generando código. */
     private Token nuevoTemporal(int tipo, int linea) {
         String nombre = Compatibilidad.prefijoTemporal(tipo) + (++contadoresTemporales[tipo]);
-        if(!hayErroresPrevios && listaErrores.isEmpty() && tipo < 8){
+        if(!codigoCortado() && tipo < 8){
             contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24])[tipo]++;
         }
         Token temporal = new Token(Compatibilidad.tokenTemporal(tipo), nombre, linea);
@@ -2051,7 +2080,7 @@ public class Sintaxis {
     /** Cuenta un temporal en la hoja "Semántica 1", solo si es parte del lado derecho de una asignación. */
     private void contarTemporal(int linea, int tipo) {
         if(enLadoDerecho){
-            temporalesPorLinea.computeIfAbsent(linea, k -> new int[9])[tipo]++;
+            temporalesAsignacion[tipo]++;
         }
     }
 
@@ -2061,7 +2090,10 @@ public class Sintaxis {
      */
     private String textoValor(Token resultado) {
         Token original = originalesCI.getOrDefault(resultado, resultado);
-        if(temporalesGenerados.contains(original)){
+        // Un id no declarado (o fuera de ámbito) se trata como Variant: se escribe TVariant.
+        if(temporalesGenerados.contains(original)
+                || (original.getNumeroToken() == Compatibilidad.tokenTemporal(Compatibilidad.VARIANT)
+                    && !original.getLexema().equals("TVoid"))){ // la salida void de CLEAR, copy o val se queda como TVoid
             return Compatibilidad.nombreTipo(Compatibilidad.tipoDeToken(original.getNumeroToken()));
         }
         return original.getLexema();

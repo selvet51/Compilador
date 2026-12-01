@@ -194,10 +194,21 @@ public class Lexico {
     private List<Token> listaTokens = new ArrayList<>();
     private List<Error> listaErrores = new ArrayList<>();
     private boolean sintaxisDetenida;
+    /** Cuántos tokens se habían formado cuando apareció el primer error léxico (-1 = no hubo). */
+    private int tokensAntesDelErrorLexico = -1;
+
+    /** Agrega un error léxico y recuerda en qué punto de los tokens apareció el primero. */
+    private void errorLexico(Error error) {
+        if (tokensAntesDelErrorLexico < 0) {
+            tokensAntesDelErrorLexico = listaTokens.size();
+        }
+        listaErrores.add(error);
+    }
 
     public void consultar(String texto) throws IOException {
         listaTokens = new ArrayList<>();
         listaErrores = new ArrayList<>();
+        tokensAntesDelErrorLexico = -1;
         int[] contadores = new int[NUM_CONTADORES];
 
         analizarLexico(texto, contadores);
@@ -230,8 +241,8 @@ public class Lexico {
         }
 
         Sintaxis sintaxis = new Sintaxis(wb);
-        // Con errores léxicos no se genera código intermedio.
-        sintaxis.setHayErroresPrevios(!listaErrores.isEmpty());
+        // El código intermedio se corta al llegar al punto del primer error léxico (como con cualquier otro error).
+        sintaxis.setPrimerErrorLexico(tokensAntesDelErrorLexico);
         listaErrores.addAll(sintaxis.analizarSintaxis(new ArrayList<>(listaTokens)));
         sintaxisDetenida = sintaxis.isDetenida();
 
@@ -274,11 +285,11 @@ public class Lexico {
                     if (columna != 0) {
                         estadoActual = MATRIZ[estadoActual][columna - 1];
                     } else {
-                        listaErrores.add(new Error(500, lineaActual, lexemaActual.toString() + caracterActual, TipoError.LÉXICO));
+                        errorLexico(new Error(500, lineaActual, lexemaActual.toString() + caracterActual, TipoError.LÉXICO));
                     }
 
                     if (estadoActual >= 500) {
-                        listaErrores.add(new Error(estadoActual, lineaActual, lexemaActual.toString() + caracterActual, TipoError.LÉXICO));
+                        errorLexico(new Error(estadoActual, lineaActual, lexemaActual.toString() + caracterActual, TipoError.LÉXICO));
                         estadoActual = 0;
                         lexemaActual.setLength(0);
                         if (caracterActual != '_') {
@@ -316,7 +327,7 @@ public class Lexico {
         }
 
         if (enComentario) {
-            listaErrores.add(new Error(514, lineaActual, lexemaActual.toString(), TipoError.LÉXICO));
+            errorLexico(new Error(514, lineaActual, lexemaActual.toString(), TipoError.LÉXICO));
         }
     }
 
