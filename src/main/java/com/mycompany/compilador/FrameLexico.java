@@ -7,6 +7,9 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.FileDialog;
 import java.awt.Font;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.BufferedReader;
@@ -17,6 +20,8 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URI;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +29,9 @@ import java.util.Vector;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -34,6 +41,7 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
+import javax.swing.TransferHandler;
 import javax.swing.border.Border;
 import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -84,11 +92,15 @@ public class FrameLexico extends JFrame implements ActionListener {
 
     File file = null;
 
+    // Título de la ventana sin el nombre del archivo cargado.
+    String tituloBase;
+
     Lexico analizador;
 
     public FrameLexico(String title) {
 
         this.setTitle(title);
+        tituloBase = title;
         this.setDefaultCloseOperation(EXIT_ON_CLOSE);
         this.setResizable(true);
         this.setSize(1300, 750);
@@ -187,6 +199,12 @@ public class FrameLexico extends JFrame implements ActionListener {
 
         panelPrincipal.add(splitPane, BorderLayout.CENTER);
 
+        // Arrastrar un archivo a la ventana lo carga en el editor (como el botón "Escoger Archivo").
+        for (JComponent componente : new JComponent[]{textArea, panelPrincipal, tablaTokens, tablaErrores,
+                scrollTokens, scrollErrores, scrollCodigo}) {
+            componente.setTransferHandler(new ArrastrarArchivo(componente.getTransferHandler()));
+        }
+
         this.add(panelPrincipal);
 
         this.setVisible(true);
@@ -255,21 +273,124 @@ public class FrameLexico extends JFrame implements ActionListener {
         if (dialogo.getFile() == null) {
             return; // cancelado
         }
+        cargarArchivo(new File(dialogo.getDirectory(), dialogo.getFile()));
+    }
 
-        file = new File(dialogo.getDirectory(), dialogo.getFile());
+    /** Pone el contenido del archivo en el editor (desde el botón o al arrastrarlo a la ventana). */
+    private void cargarArchivo(File archivo) {
         // Se arma todo el texto y se pone de una vez (append por línea redibuja el editor cada vez).
         StringBuilder contenido = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(archivo))) {
             String line;
             while ((line = br.readLine()) != null) {
                 contenido.append(line).append('\n');
             }
+            file = archivo;
             textArea.setText(contenido.toString());
             textArea.setCaretPosition(0);
+            setTitle(tituloBase + " - " + archivo.getName());
         } catch (IOException ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this, "No se pudo leer el archivo:\n" + ex.getMessage(),
                     "Escoger archivo", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Formato que usan los gestores de archivos de Linux al arrastrar (una URI file:// por línea). */
+    private static final DataFlavor LISTA_URI = crearSabor("text/uri-list;class=java.lang.String");
+
+    private static DataFlavor crearSabor(String tipo) {
+        try {
+            return new DataFlavor(tipo);
+        } catch (ClassNotFoundException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Acepta archivos arrastrados (desde el Explorador de Windows o un gestor de archivos) y carga el primero
+     * en el editor. Todo lo demás (pegar, copiar o arrastrar texto) lo hace el TransferHandler que el
+     * componente ya tenía.
+     */
+    private class ArrastrarArchivo extends TransferHandler {
+        private final TransferHandler original;
+
+        ArrastrarArchivo(TransferHandler original) {
+            this.original = original;
+        }
+
+        private boolean sonArchivos(TransferSupport soporte) {
+            return soporte.isDataFlavorSupported(DataFlavor.javaFileListFlavor)
+                    || (LISTA_URI != null && soporte.isDataFlavorSupported(LISTA_URI));
+        }
+
+        @Override
+        public boolean canImport(TransferSupport soporte) {
+            if (sonArchivos(soporte)) {
+                if (soporte.isDrop() && (soporte.getSourceDropActions() & COPY) == COPY) {
+                    soporte.setDropAction(COPY);
+                }
+                return true;
+            }
+            return original != null && original.canImport(soporte);
+        }
+
+        @Override
+        public boolean importData(TransferSupport soporte) {
+            if (!sonArchivos(soporte)) {
+                return original != null && original.importData(soporte);
+            }
+            try {
+                List<File> archivos = archivos(soporte.getTransferable());
+                if (archivos.isEmpty()) {
+                    return false;
+                }
+                cargarArchivo(archivos.get(0));
+                return true;
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                return false;
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private List<File> archivos(Transferable datos) throws Exception {
+            if (datos.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+                return (List<File>) datos.getTransferData(DataFlavor.javaFileListFlavor);
+            }
+            List<File> archivos = new ArrayList<>();
+            for (String linea : ((String) datos.getTransferData(LISTA_URI)).split("\\r?\\n")) {
+                linea = linea.trim();
+                if (!linea.isEmpty() && !linea.startsWith("#")) {
+                    archivos.add(new File(new URI(linea)));
+                }
+            }
+            return archivos;
+        }
+
+        // Copiar, cortar y arrastrar texto hacia afuera: igual que antes.
+        @Override
+        public int getSourceActions(JComponent c) {
+            return original != null ? original.getSourceActions(c) : NONE;
+        }
+
+        @Override
+        public void exportAsDrag(JComponent c, java.awt.event.InputEvent e, int accion) {
+            if (original != null) {
+                original.exportAsDrag(c, e, accion);
+            }
+        }
+
+        @Override
+        public void exportToClipboard(JComponent c, Clipboard portapapeles, int accion) {
+            if (original != null) {
+                original.exportToClipboard(c, portapapeles, accion);
+            }
+        }
+
+        @Override
+        public Icon getVisualRepresentation(Transferable t) {
+            return original != null ? original.getVisualRepresentation(t) : null;
         }
     }
 
