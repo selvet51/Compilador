@@ -1270,10 +1270,10 @@ public class Sintaxis {
         asignacionesPorLinea.computeIfAbsent(tokenAsignado.getLinea(), k -> new ArrayList<>())
                 .add(destino + " -> " + textoValor(resultado));
 
-        // Clave 1080: en la inicialización de un for solo se revisa que id y expresión sean enteros.
+        // Clave 1080: como en los compiladores de referencia, solo se revisa que el for tenga inicialización
+        // (aquí la tiene); el caso sin asignación da ERROR en la acción 842.
         if(enInicializacionFor()){
-            boolean entera = esEnteroOVariant(tipoVariable) && esEnteroOVariant(tipoResultado);
-            agregarResultado(tokenAsignado.getLinea(), 8, 1080, DESC_1080, entera, tokenAsignado.getLexema(), 565, "id");
+            agregarResultado(tokenAsignado.getLinea(), 8, 1080, DESC_1080, true, tokenAsignado.getLexema(), 565, "id");
             pilaContextos.peek().inicializacionVerificada = true;
             return;
         }

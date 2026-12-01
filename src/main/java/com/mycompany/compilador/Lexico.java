@@ -267,6 +267,10 @@ public class Lexico {
                     char caracterActual = actuales.charAt(j);
                     int columna = COLUMNA[caracterActual];
 
+                    if (columna == 0 && esComentario(estadoActual)) {
+                        // Dentro de un comentario se acepta cualquier carácter: se trata como una letra.
+                        columna = COLUMNA['a'];
+                    }
                     if (columna != 0) {
                         estadoActual = MATRIZ[estadoActual][columna - 1];
                     } else {
@@ -314,6 +318,11 @@ public class Lexico {
         if (enComentario) {
             listaErrores.add(new Error(514, lineaActual, lexemaActual.toString(), TipoError.LÉXICO));
         }
+    }
+
+    // Estados de la matriz dentro de un comentario: 24 = comentario de línea, 25 y 26 = comentario de bloque.
+    private static boolean esComentario(int estado) {
+        return estado == 24 || estado == 25 || estado == 26;
     }
 
     private static final String[] ENCABEZADO_GRUPOS = {"Errores", "Identificadores", null, null, null, null, null, null,
