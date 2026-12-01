@@ -1,0 +1,495 @@
+// =====================================================================
+// PRUEBA LARGA CON ERRORES #2: los errores en distintos contextos
+// =====================================================================
+// Complementa a pruebaLargaConErrores.txt. Aqui los errores aparecen dentro de def, de ciclos,
+// de condiciones, de indices, de argumentos y de returns, y se prueban predefinidas y casos de
+// las reglas que la primera prueba no toco.
+//
+// Cada linea con error lleva al final un comentario con lo esperado: AMBITO, SEM1 (operacion),
+// SEM2 <clave de la regla>, SEM3 <regla de entrada>, LEXICO o SINTAXIS. Si ademas se espera un
+// error secundario, va entre parentesis. Las lineas sin comentario son correctas.
+//
+// La PRIMERA PARTE (declaraciones y def validas) no tiene errores: el codigo intermedio se genera
+// completo hasta la primera def con errores, asi que Cuadruplo y Cont-CI tambien se pueden comparar.
+// Los errores lexicos y sintacticos van al final para no cortar el analisis de lo anterior.
+// =====================================================================
+var #Bb, #Bc, #Oo, #Oq, #Xh, #Xi, #Dx, #Dy, #Dz, #Dk, #Dw, $r, $q, ¿e, ¿g, @c, @d, ¡f, ¡h;
+var #DL[5], #DM[3,4], #DT[2,2,2], @SL[3], $RL[3], ¿EL[2], ¡LL[2], #BL[2];
+
+// =====================================================================
+// PARTE 1: DEF VALIDAS (sin errores, generan codigo intermedio)
+// =====================================================================
+
+// ---- identidad de varios tipos
+def #DId(#Dp)
+main(){
+    return #Dp;
+};
+
+def $RId($Rp)
+main(){
+    return $Rp;
+};
+
+def @SId(@Sp)
+main(){
+    return @Sp;
+};
+
+def ¡LId(¡Lp)
+main(){
+    return ¡Lp;
+};
+
+// ---- funcion con tres parametros (para las reglas 1150 y 1160)
+def #DTres(#Da, $Rb, @Sc)
+var #Dres;
+main(){
+    #Dres = #Da + STRLEN(@Sc);
+    if ($Rb > 1.5) {
+        #Dres = #Dres * 2;
+    } elseif ($Rb < 0.5) {
+        #Dres = #Dres - 1;
+    } else {
+        #Dres = inc(#Dres);
+    };
+    return #Dres;
+};
+
+// ---- procedimiento con ciclos
+def Muestra(@Msg, #Dveces)
+var #Di;
+main(){
+    for (#Di = 0; #Di < #Dveces; ++#Di) {
+        Console.log(concat(@Msg, chr(#Di)));
+    };
+    while (#Dveces > 0) {
+        --#Dveces;
+    };
+};
+
+// ---- recursion
+def #DFact(#Dn)
+main(){
+    if (#Dn <= 1) {
+        return 1;
+    };
+    return #Dn * #DFact(dec(#Dn));
+};
+
+// ---- switch de Dec y de Cadena
+def @Nombre(#Dnum)
+var @Out;
+main(){
+    switch (#Dnum) {
+        case 1:
+            @Out = "uno";
+            break
+        case 2:
+            @Out = "dos";
+            break
+        default:
+            @Out = "otro";
+    };
+    switch (@Out) {
+        case "uno":
+            @Out = concat(@Out, "!");
+            break
+        default:
+            @Out = @Out + "?";
+    };
+    return @Out;
+};
+
+// ---- def anidadas (3 niveles): cada nivel usa lo de los niveles de arriba
+def ¿Nivel1(¿Ea)
+var ¿Acum;
+def ¿Nivel2($Rb2)
+var ¿Acum2;
+def ¿Nivel3(#Dc3)
+main(){
+    return SQRT(#Dc3) + ¿Ea + $Rb2;
+};
+main(){
+    ¿Acum2 = ¿Nivel3(4) * $Rb2;
+    return ¿Acum2;
+};
+main(){
+    ¿Acum = ¿Nivel2(2.5) + ¿Ea;
+    do {
+        ¿Acum = ¿Acum / 2;
+    } while (¿Acum > 100);
+    return ¿Acum;
+};
+
+// ---- predefinidas validas
+def $Calcula($Rx, #Dy2)
+var $Rloc, ¿Eloc, @Sloc, ¡Lloc;
+main(){
+    $Rloc = pred($Rx);
+    ¿Eloc = SQRTV($Rx, #Dy2) + POW($Rx, 2);
+    ¿Eloc = sin($Rx) + cos(¿Eloc) * tan(#Dy2) - sqr($Rx);
+    @Sloc = chr(#Dy2);
+    ¡Lloc = str(#Dy2, @Sloc);
+    copy(@Sloc, "abc");
+    return succ($Rloc);
+};
+
+// =====================================================================
+// PARTE 2: DEF CON ERRORES
+// =====================================================================
+
+// ---- ambito dentro de una def
+def #DAmbito(#Dq)
+var #Dq;                                    // AMBITO: #Dq ya estaba declarada (es el parametro)
+var #Dlocal;
+main(){
+    #Dlocal = #Dq + #Dnoexiste;             // AMBITO: #Dnoexiste no declarada
+    #Dlocal = #Dres;                        // AMBITO: #Dres es local de #DTres
+    #Dlocal = #Dc3;                         // AMBITO: #Dc3 es parametro de ¿Nivel3
+    return #Dlocal;
+};
+
+// ---- la def contenedora solo ve a sus hijas directas
+def #DPadre(#Dp1)
+def #DHija(#Dp2)
+def #DNieta(#Dp3)
+main(){
+    return #Dp3 + #Dp2 + #Dp1;
+};
+main(){
+    return #DNieta(#Dp2);
+};
+main(){
+    #Dp1 = #DHija(#Dp1);
+    #Dp1 = #DNieta(#Dp1);                   // AMBITO: #DNieta es nieta, #DPadre no la ve
+    return #Dp1;
+};
+
+// ---- returns (reglas 1130, 1131 y 1140)
+def #DSinReturn(#Da1)                       // SEM2 1130: la funcion no tiene return
+var #Dx1;
+main(){
+    for (#Dk1 = 0; #Dk1 < #Da1; ++#Dk1) {
+        #Dx1 = #Dk1;
+    };
+};
+
+def @SMalReturn(#Da2)
+main(){
+    if (#Da2 > 0) {
+        return "positivo";
+    };
+    return #Da2;                            // SEM2 1131: return Dec en funcion Cadena
+};
+
+def ¡LMalReturn($Ra3)
+main(){
+    return $Ra3 * 2;                        // SEM2 1131: return Real en funcion Booleano
+};
+
+def Reporta(#Dn5)
+main(){
+    Console.log(#Dn5);
+    return #Dn5;                            // SEM2 1140: un procedimiento no lleva return
+};
+
+// ---- errores de tipos dentro de una def
+def #DTipos(@Sa6, ¡La6)
+var #Dr6, $Rr6;
+main(){
+    #Dr6 = @Sa6 - 1;                        // SEM1 RESTA: Cadena - Dec
+    $Rr6 = ¡La6 * 2.5;                      // SEM1 MULT: Booleano * Real
+    if (¡La6 + 1) {                         // SEM1 SUMA: Booleano + Dec dentro de la condicion
+        #Dr6 = 1;
+    };
+    #Dr6 = $Rr6;                            // SEM2 1020: Real no cabe en Dec
+    return ¡La6 * 2;                        // SEM1 MULT: Booleano * Dec dentro del return
+};
+
+// =====================================================================
+// PARTE 3: MAIN
+// =====================================================================
+main(){
+    // ---- inicio valido
+    #Dx = 1;
+    #Dy = 2;
+    #Dz = 3;
+    $r = 2.5;
+    $q = 0.5;
+    ¿e = SQRT(9);
+    @c = "hola";
+    @d = "mundo";
+    ¡f = true;
+    ¡h = false;
+    #Bb = xb101;
+    #Oo = xo17;
+    #Xh = xl1F;
+    #Dx = #DTres(1, 2.5, "abc");
+    Muestra("x", 2);
+    @c = @Nombre(2);
+    ¿e = ¿Nivel1(3.25);
+    $r = $Calcula(2.5, 3);
+    #Dx = #DFact(4);
+
+    // =================================================================
+    // SEMANTICA 1 en distintos contextos
+    // =================================================================
+    if (¡f + 1) {                           // SEM1 SUMA: Booleano + Dec en la condicion del if
+        #Dy = 1;
+    };
+    while (@c * 2 > 1) {                    // SEM1 MULT: Cadena * Dec en la condicion del while
+        #Dy = 2;
+    };
+    #DL[@c - 1] = 3;                        // SEM1 RESTA: Cadena - Dec en un indice
+    #Dx = #DId(¡f * 2);                     // SEM1 MULT: Booleano * Dec en un argumento
+    ¿e = SQRT(@c - 1);                      // SEM1 RESTA: Cadena - Dec en el parametro de SQRT
+    #Dx = (#Dy + (¡h - 1)) * 2;             // SEM1 RESTA: Booleano - Dec entre parentesis
+    #Bb = #Bb + #Oo;                        // SEM1 SUMA: Bin + Oct
+    #Xh = #Xh * #Bb;                        // SEM1 MULT: Hex * Bin
+    #Oo = #Oo / #Xh;                        // SEM1 DIV: Oct / Hex
+    ¡f = #Bb > @c;                          // SEM1 REL: Bin > Cadena
+    ¡f = @c == 3;                           // SEM1 REL2: Cadena == Dec
+    ¡f = ¡h || #Dx;                         // SEM1 LOG: Booleano || Dec
+    #Dx = ¡f % #Dy;                         // SEM1 RESTO: Booleano % Dec
+
+    // =================================================================
+    // SEMANTICA 2: condiciones (1010 a 1013)
+    // =================================================================
+    if (@c) {                               // SEM2 1010: condicion Cadena
+        #Dy = 1;
+    };
+    if (¡f) {
+        #Dy = 1;
+    } elseif ($r) {                         // SEM2 1011: condicion Real
+        #Dy = 2;
+    } elseif (#DId(3)) {                    // SEM2 1011: condicion Dec (llamada)
+        #Dy = 3;
+    } else {
+        #Dy = 4;
+    };
+    while (STRLEN(@c)) {                    // SEM2 1012: condicion Dec (predefinida)
+        #Dy = 5;
+    };
+    do {
+        #Dy = 6;
+    } while (@d);                           // SEM2 1013: condicion Cadena
+
+    // =================================================================
+    // SEMANTICA 2: asignaciones (1020 a 1022)
+    // =================================================================
+    #Bb = #Dx;                              // SEM2 1020: Dec no cabe en Bin
+    #Oo = #Bb;                              // SEM2 1020: Bin no cabe en Oct
+    #Xh = 5;                                // SEM2 1020: Dec no cabe en Hex
+    #Dx = ¿e;                               // SEM2 1020: Exp no cabe en Dec
+    $r = ¿e;                                // SEM2 1020: Exp no cabe en Real
+    ¡f = 1;                                 // SEM2 1020: Dec no cabe en Booleano
+    #DL[0] = 2.5;                           // SEM2 1020: Real en arreglo Dec
+    @SL[1] = ¡f;                            // SEM2 1020: Booleano en arreglo Cadena
+    #Dx += ¿e;                              // SEM2 1021: Dec += Exp
+    #Dx *= 2.5;                             // SEM2 1022: Dec * Real da Real
+    #Dx /= #Dy;                             // SEM2 1022: Dec / Dec da Real
+    $r /= $q;                               // SEM2 1022: Real / Real da Exp
+
+    // =================================================================
+    // SEMANTICA 2: arreglos (1030, 1040 y 1050)
+    // =================================================================
+    #DT[0, 1] = 1;                          // SEM2 1030: faltan dimensiones (3D)
+    #DT[0, 1, 1, 0] = 1;                    // SEM2 1030: sobran dimensiones (3D)
+    #Dx = #DM[2];                           // SEM2 1030: faltan dimensiones (2D, lado derecho)
+    #DL[¡f] = 1;                            // SEM2 1040: indice Booleano
+    #DL[¿e] = 1;                            // SEM2 1040: indice Exp
+    #DM[1.5, 0] = 1;                        // SEM2 1040: indice Real (primera dimension)
+    #DM[0, @c] = 1;                         // SEM2 1040: indice Cadena (segunda dimension)
+    #DL[-1] = 1;                            // SEM2 1050: indice negativo
+    #DT[2, 0, 0] = 1;                       // SEM2 1050: 2 fuera de 0..1
+    #DM[0, 4] = 1;                          // SEM2 1050: 4 fuera de 0..3
+    #Dx = #DL[#Dy] + #DM[2, 3];             // valido: indices dentro del rango o no constantes
+
+    // =================================================================
+    // SEMANTICA 2: switch (1060 y 1061)
+    // =================================================================
+    switch (¡f) {                           // SEM2 1060: switch de Booleano
+        case 1:
+            #Dy = 1;
+            break
+    };
+    switch (#Dx) {
+        case 1:
+            #Dy = 1;
+            break
+        case 2.5:                           // SEM2 1061: case Real en switch Dec
+            #Dy = 2;
+            break
+        default:
+            #Dy = 3;
+    };
+    switch (@c) {
+        case "a":
+            #Dy = 1;
+            break
+        case true:                          // SEM2 1061: case Booleano en switch Cadena
+            #Dy = 2;
+            break
+    };
+
+    // =================================================================
+    // SEMANTICA 2: operadores unarios (1070)
+    // =================================================================
+    --@c;                                   // SEM2 1070: -- sobre Cadena
+    ++#Bb;                                  // SEM2 1070: ++ sobre Bin
+    ¡f = !($r);                             // SEM2 1070: ! sobre Real
+    ¡f = !(!(5));                           // SEM2 1070: ! sobre Dec (el ! de adentro)
+    @c = ~(@c);                             // SEM2 1070: ~ sobre Cadena
+    $r = ~($r);                             // SEM2 1070: ~ sobre Real
+    #Dx = ~(#Dx);                           // valido: ~ sobre Dec
+    ¡f = !(¡h);                             // valido: ! sobre Booleano
+
+    // =================================================================
+    // SEMANTICA 2: for (1080 a 1084) anidados y dentro de if
+    // =================================================================
+    if (¡f) {
+        for (7; #Dx < 2; ++#Dx) {           // SEM2 1080: el for no tiene inicializacion
+            #Dy = 1;
+        };
+    };
+    for (#Di = 0; #Di < 3; ++#Di) {
+        for (#Dj = 0; @c; ++#Dj) {          // SEM2 1081: comparacion Cadena (for interno)
+            #Dy = #Di + #Dj;
+        };
+    };
+    for (#Di = 0; #Di < 3; ¡f = true) {     // SEM2 1082: el incremento es sobre un Booleano
+        #Dy = #Di;
+    };
+    while (¡h) {
+        for (¡g : @c) {                     // SEM2 1083: for de cadena con variable Booleana
+            #Dy = 1;
+        };
+    };
+    for (#Bv : #DL) {                       // SEM2 1084: variable Bin en arreglo Dec
+        #Dy = 1;
+    };
+    for (#Dv : #DL) {                       // valido
+        for ($Rv : $RL) {                   // valido
+            $r = $Rv;
+        };
+    };
+
+    // =================================================================
+    // SEMANTICA 2: identificador que recibe valor (1090)
+    // =================================================================
+    Muestra = 5;                            // SEM2 1090: un procedimiento no recibe valor
+    #DTres = 1;                             // SEM2 1090: una funcion no recibe valor
+    @Nombre = "x";                          // SEM2 1090: una funcion no recibe valor
+
+    // =================================================================
+    // SEMANTICA 2: llamadas (1150 y 1160)
+    // =================================================================
+    #Dx = #DTres(1, 2.5);                   // SEM2 1150: falta un parametro
+    #Dx = #DTres(1, 2.5, "c", 4);           // SEM2 1150: sobra un parametro
+    #Dx = #DTres(1, "b", "c");              // SEM2 1160: Cadena en el parametro Real
+    #Dx = #DTres(¡f, 2.5, "c");             // SEM2 1160: Booleano en el parametro Dec
+    #Dx = #DTres(1, 2.5, 3);                // SEM2 1160: Dec en el parametro Cadena
+    Muestra(5, 2);                          // SEM2 1160: Dec en el parametro Cadena
+    Muestra("a");                           // SEM2 1150: falta un parametro
+    #Dx = #DTres(2, 3, "ok");               // valido: Dec cabe en el parametro Real
+
+    // =================================================================
+    // SEMANTICA 3: predefinidas
+    // =================================================================
+    ¿e = SQRTV(@c, 2);                      // SEM3 2002: SQRTV_p1 Cadena
+    ¿e = cos(@c);                           // SEM3 2002: cos con Cadena
+    ¿e = tan(¡f);                           // SEM3 2002: tan con Booleano
+    ¿e = sqr("x");                          // SEM3 2002: sqr con Cadena
+    ¿e = POW(¡f, 2);                        // SEM3 2003: POW_p1 Booleano
+    ¿e = succ(¡f);                          // SEM3 2010: succ con Booleano
+    #Dx = inc(@c);                          // SEM3 2009: inc con Cadena
+    #Dx = dec($r);                          // SEM3 2009: dec con Real
+    @d = chr(@c);                           // SEM3 2009: chr con Cadena
+    val(#Dx, 5, 10);                        // SEM3 2007: val_p2 no es identificador
+    ¡f = str(#Dx, @c + "x");                // SEM3 2006: str_p2 no es identificador
+    copy(@c, 5);                            // SEM3 2005: copy_p2 Dec
+    @c = concat(5, @c);                     // SEM3 2005: concat_p1 Dec
+    ¿e = SQRT(CLEAR);                       // SEM3 2002: CLEAR no regresa valor (void)
+    ¿e = SQRT(STRLEN(5));                   // SEM3 2005: STRLEN con Dec (dentro de SQRT)
+    #Dx = STRLEN(chr(¡f));                  // SEM3 2009: chr con Booleano (dentro de STRLEN)
+    ¿e = SQRTV(9, $r);                      // SEM3 2004: SQRTV_p2 Real
+    ¿e = SQRT(STRLEN(concat(@c, @d)));      // valido: predefinidas anidadas
+
+    // =================================================================
+    // AMBITO en main
+    // =================================================================
+    for (#Dk2 = 0; #Dk2 < 3; ++#Dk2) {
+        #Dy = #Dk2;
+    };
+    #Dy = #Dk2;                             // AMBITO: #Dk2 solo existe dentro de su for
+    #Dy = #Dlocal;                          // AMBITO: #Dlocal es local de #DAmbito
+    #Dy = #DHija(1);                        // AMBITO: #DHija es hija de #DPadre, main no la ve
+    if (¡f) {
+        while (¡h) {
+            #Dy = #Dperdida;                // AMBITO: #Dperdida no declarada (bloque anidado)
+        };
+    };
+    switch (#Dx) {
+        case 1:
+            @Fantasma = "x";                // AMBITO: @Fantasma no declarada (dentro de un case)
+            break
+    };
+
+    // =================================================================
+    // COMBINADOS: errores dentro de estructuras anidadas
+    // =================================================================
+    for (#Dk4 = 0; #Dk4 < 3; ++#Dk4) {
+        if (#Dk4 > 1) {
+            switch (#Dk4) {
+                case 2:
+                    #DL[#Dk4] = "dos";              // SEM2 1020: Cadena en arreglo Dec (dentro de for, if y switch)
+                    break
+                default:
+                    #DL[#Dk4] = #Dk4;
+            };
+        } elseif (@c) {                             // SEM2 1011: condicion Cadena (dentro de un for)
+            #Dy = #Dk4;
+        };
+        while (#Dk4 < 2) {
+            #Dy = #Dk4 + ¡h;                        // SEM1 SUMA: Dec + Booleano (dentro de for y while)
+            do {
+                ¿e = cos(@d);                       // SEM3 2002: cos con Cadena (dentro de while y do)
+            } while (¡f);
+        };
+    };
+    if (¡f) {
+        if (¡h) {
+            if (#Dx > 0) {
+                #Dx = #DTres(1, 2.5, ¡f);           // SEM2 1160: Booleano en el parametro Cadena (3 if anidados)
+                ++$q;                               // SEM2 1070: ++ sobre Real (3 if anidados)
+                #DM[3, 0] = 1;                      // SEM2 1050: 3 fuera de 0..2 (3 if anidados)
+            };
+        };
+    };
+    switch (@d) {
+        case "mundo":
+            for (#Dk5 = 0; #Dk5 + 2; ++#Dk5) {      // SEM2 1081: comparacion Dec (dentro de un case)
+                #Dy = #Dk5;
+            };
+            break
+        default:
+            #Dy = #Dk5;                             // AMBITO: #Dk5 es del for del case anterior
+    };
+
+    // ---- casos validos para confirmar que no marcan error
+    #Dx = #DTres(#DFact(3), $Calcula(1.5, 2), @Nombre(1));
+    ¿e = ¿Nivel1(SQRT(16));
+    Muestra(concat(@c, @d), STRLEN(@c));
+    for (#Dk3 = 0; #Dk3 < 2; ++#Dk3) {
+        #DL[#Dk3] = #Dk3 * 2;
+    };
+
+    // =================================================================
+    // LEXICO Y SINTAXIS (al final, para no cortar el analisis de lo anterior)
+    // =================================================================
+    #Oo = xo9;                              // LEXICO: 9 no es octal (y SEM2 1020: queda un Dec en Oct)
+    #Dy = 2.;                               // LEXICO: falta un numero despues del punto (y SINTAXIS: falta el valor)
+    #Dz = 4                                 // <- aqui falta el ; (el error sale en la linea siguiente)
+    #Dw = 5;                                // SINTAXIS: falta ; en la linea anterior (se marcan los tokens hasta el ;)
+}
