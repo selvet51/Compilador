@@ -1,0 +1,21 @@
+// =====================================================================
+// RIESGO: if con los parentesis de la condicion vacios
+// =====================================================================
+// El if no tiene condicion: if () { ... }.
+// Hoy mi compilador TRUENA con este caso (NullPointerException en Sintaxis.verificarAsignacion):
+// sale "No se pudo compilar", no se llenan las tablas y no se genera el Excel.
+// Truena cuando todavia no hubo ninguna asignacion antes en el programa (por eso va al inicio de main);
+// si ya hubo una, no truena pero sale un error 555 falso en esa asignacion (ver el caso 38).
+//
+// Resultado correcto esperado: un error de sintaxis en la linea marcada, sin tronar (tablas y Excel completos).
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    if () {                         // <- aqui
+        #Dy = 3;
+    };
+    #Dx = 1;
+    @c = "hola";
+    #Dy = 2;
+}

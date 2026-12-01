@@ -1,0 +1,20 @@
+// =====================================================================
+// RIESGO: condicion incompleta DESPUES de una asignacion (error 555 falso)
+// =====================================================================
+// Es el mismo caso 25 (if con condicion incompleta), pero despues de dos asignaciones correctas.
+// Hoy mi compilador no truena, pero toma la ultima asignacion (@c = "hola";, linea 15) como si fuera
+// la de la condicion incompleta, y reporta en ella un error 555 falso ("no cabe en la variable").
+// Lo mismo pasa con los casos 26 a 32 cuando hay una asignacion antes.
+//
+// Resultado correcto esperado: un error de sintaxis en la linea marcada y NINGUN error en la linea 15.
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    #Dx = 1;
+    @c = "hola";
+    if (#Dx > ) {                   // <- aqui
+        #Dy = 3;
+    };
+    #Dy = 2;
+}

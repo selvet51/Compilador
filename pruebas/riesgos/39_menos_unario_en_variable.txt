@@ -1,0 +1,18 @@
+// =====================================================================
+// RIESGO: signo menos pegado a una variable: -#Dx
+// =====================================================================
+// En la gramatica, el signo (+ o -) solo puede ir antes de una CONSTANTE (-5), no de un id ni de un
+// parentesis. Hoy mi compilador da errores de sintaxis 519 en esta linea y en la siguiente.
+// Esto es de la gramatica (la matriz), no un error del programa: lo mas probable es que a los companeros
+// les salga igual. Si el profesor espera que -#Dx sea valido, esos errores sobran.
+//
+// Resultado correcto esperado: un error de sintaxis en la linea marcada, sin tronar (tablas y Excel completos).
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    #Dx = 1;
+    @c = "hola";
+    #Dy = -#Dx;                     // <- aqui
+    #Dy = 2;
+}

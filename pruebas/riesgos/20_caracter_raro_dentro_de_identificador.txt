@@ -1,0 +1,19 @@
+// =====================================================================
+// RIESGO: caracter no reconocido dentro de un identificador
+// =====================================================================
+// En la linea marcada, el id #Dx tiene pegado un caracter que no es del lenguaje (€).
+// Lo correcto es reportar el error lexico 500 y que el token quede como '#Dx' (sin el €).
+// Con el riesgo: el € se queda dentro del lexema del token ('#Dx€'), y como '#Dx€' no esta
+// declarada, aparece ademas un error de ambito que no deberia.
+//
+// Resultado correcto esperado: un error lexico 500 con lexema '#Dx€'.
+//   En la hoja de tokens, el id debe verse como '#Dx', sin error de ambito.
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    #Dx = 1;
+    @c = "hola";
+    #Dx€ = 5;                       // <- aqui
+    #Dy = 2;
+}

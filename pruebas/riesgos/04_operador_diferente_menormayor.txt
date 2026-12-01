@@ -1,0 +1,21 @@
+// =====================================================================
+// RIESGO: operador sin columna en la gramatica: diferente estilo Pascal (<>)
+// =====================================================================
+// El lexico forma el token '<>'.
+// Es un token que el lexico SI reconoce, pero que la gramatica (matriz sintactica) no tiene.
+// Un compilador correcto debe dar un error de SINTAXIS y seguir (tablas y Excel completos).
+// Si el compilador truena ("No se pudo compilar", excepcion, o no genera Excel), tiene este riesgo.
+//
+// Resultado correcto esperado: un error de sintaxis en la linea de '<>'.
+//   NO debe tronar el compilador.
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    #Dx = 1;
+    @c = "hola";
+    if (#Dx <> 2) {
+        #Dy = 1;
+    };
+    #Dy = 2;
+}

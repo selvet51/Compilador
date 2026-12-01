@@ -1,0 +1,18 @@
+// =====================================================================
+// RIESGO: concat con un solo parametro
+// =====================================================================
+// concat recibe dos cadenas, pero aqui solo tiene una: concat(@c).
+// Hoy mi compilador NO reporta ningun error con este caso: el analisis sintactico se detiene
+// (error de "fuerza bruta") y el resumen dice 0 errores, aunque el programa esta mal.
+// Lo mismo pasa con un parametro vacio despues de la coma: STRLEN(@c, ).
+//
+// Resultado correcto esperado: un error de sintaxis en la linea marcada, sin tronar (tablas y Excel completos).
+// =====================================================================
+var #Dx, #Dy, @c, ¡f;
+
+main(){
+    #Dx = 1;
+    @c = "hola";
+    @c = concat(@c);                // <- aqui
+    #Dy = 2;
+}

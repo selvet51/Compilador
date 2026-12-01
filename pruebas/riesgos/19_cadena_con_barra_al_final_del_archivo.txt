@@ -1,0 +1,16 @@
+// =====================================================================
+// RIESGO: cadena que termina en \ en la ultima linea del archivo
+// =====================================================================
+// La ultima linea abre una cadena y termina con una barra invertida, y el archivo NO tiene salto
+// de linea al final (no agregar uno al guardarlo). La barra escaparia el salto de linea, pero
+// el archivo se acaba: la cadena nunca se cierra.
+//
+// Resultado correcto esperado: error lexico 501 (cadena sin cerrar) en la ultima linea, ademas
+//   del error de sintaxis porque el programa se acaba.
+//   Con el riesgo: no sale ningun error lexico (la cadena desaparece sin aviso).
+// =====================================================================
+var #Dx, @c;
+
+main(){
+    #Dx = 1;
+    @c = "esta cadena no se cierra \

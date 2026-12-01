@@ -1,0 +1,23 @@
+// =====================================================================
+// RIESGO: archivo UTF-8 normal (control para los casos 14 y 15)
+// =====================================================================
+// Mismo programa que el 14 y el 15, en UTF-8 sin BOM. Un compilador que lee con la codificacion de
+// Windows (Java 17 o menos en Windows) ve los ¡ ¿ ñ y acentos como dos caracteres raros cada uno.
+// IMPORTANTE: probarlo CARGANDO el archivo (boton Escoger archivo o arrastrandolo), no copiando y
+// pegando el texto: lo que se prueba es como el compilador lee el archivo.
+//
+// Resultado correcto esperado: 0 errores.
+//   Con el riesgo: errores lexicos 500 en las lineas con ¡, ¿, ñ o acentos.
+// =====================================================================
+var #Dx, ¿e, @c, ¡f;
+
+main(){
+    // comentario con acentos: canción, pingüino no (ü no es del lenguaje), año, ¿qué? ¡sí!
+    #Dx = 1;
+    ¿e = SQRT(4);
+    ¡f = true;
+    @c = "cañón, ácido, ¿pregunta? ¡exclamación!";
+    if (¡f) {
+        @c = 'niño';
+    };
+}

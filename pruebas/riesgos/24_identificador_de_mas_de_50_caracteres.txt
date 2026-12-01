@@ -1,0 +1,18 @@
+// =====================================================================
+// RIESGO: identificador de mas de 50 caracteres
+// =====================================================================
+// La columna id de la tabla de simbolos es VARCHAR(50). En MySQL (modo estricto) un id mas largo hace
+// fallar el procedimiento que lo inserta, sin avisar. Mi compilador imita eso: la declaracion del id
+// de 51 caracteres (linea 13) se pierde en silencio y despues, al usarlo (linea 17), sale
+// 'no declarada'. El id de 50 caracteres (linea 12) si funciona.
+//
+// Resultado de mi compilador hoy: un solo error, 540 (no declarada) en la linea 17.
+// Lo ideal: ningun error, o un error claro en la declaracion (linea 13) diciendo que el id es muy largo.
+// =====================================================================
+var #Daaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+    #Dbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb;
+
+main(){
+    #Daaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1;
+    #Dbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb = 2;
+}
