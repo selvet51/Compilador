@@ -1,0 +1,243 @@
+// =====================================================================
+// PRUEBA LARGA CON ERRORES: un error (o varios) de cada tipo, en secciones
+// =====================================================================
+// Cada linea con error lleva al final un comentario con lo que se espera.
+// Los numeros de error dependen del catalogo de cada quien; aqui se indica la REGLA
+// (clave de Semantica 2, regla de entrada de Semantica 3) o el tipo de error.
+// Las lineas sin comentario son correctas y solo arman el contexto.
+// Los errores lexicos y sintacticos van al final para no cortar el analisis del resto.
+// Con errores no se genera codigo intermedio: Cuadruplo y Cont-CI se cortan en el primero.
+// =====================================================================
+var #Dx, #Dy, #Dz, #Dk, #Di, #Dj, $r, $q, ¿e, ¿g, @c, @d, ¡f, ¡h, #Bb, #Oo, #Xh;
+var #DL[5], #DM[3,3], #DT[2,2,2], @SL[3], $RL[2], ¡LL[2];
+var #Dx;                                    // AMBITO: #Dx ya estaba declarada
+var @d, ¡nueva;                             // AMBITO: @d ya estaba declarada
+
+// ---------------------------------------------------------------------
+// DEFS
+// ---------------------------------------------------------------------
+def #DSinReturn(#Da)                        // SEM2 1130: la funcion no tiene return
+var #Dloc1;
+main(){
+    #Dloc1 = #Da + 1;
+};
+
+def #DMalReturn(#Db)
+main(){
+    return "texto";                         // SEM2 1131: return Cadena en funcion Dec
+};
+
+def $RMalReturn2($Rb)
+main(){
+    return true;                            // SEM2 1131: return Booleano en funcion Real
+};
+
+def Avisa(@m)
+main(){
+    Console.log(@m);
+    return @m;                              // SEM2 1140: un procedimiento no lleva return
+};
+
+def #DDos(#Dp, $Rq)
+var #Dlocal, #Dp2;
+var #Dlocal;                                // AMBITO: #Dlocal ya estaba declarada en esta def
+main(){
+    #Dlocal = #Dp + 1;
+    #Dnoexiste1 = 4;                        // AMBITO: #Dnoexiste1 no declarada
+    return #Dlocal;
+};
+
+def ¿Raiz($Ra, ¡Rb)
+var ¿Rres;
+def #DHija(#Dh)
+main(){
+    return #Dh * 2;
+};
+main(){
+    ¿Rres = SQRT($Ra);
+    ¿Rres = SQRT(#DHija(2));
+    return ¿Rres;
+};
+
+def #DDos(#Dotro)                           // AMBITO: #DDos ya estaba declarada
+main(){
+    return #Dotro;
+};
+
+// ---------------------------------------------------------------------
+// MAIN
+// ---------------------------------------------------------------------
+main(){
+    #Dx = 1;
+    #Dy = 2;
+    $r = 2.5;
+    ¿e = SQRT(16);
+    @c = "hola";
+    ¡f = true;
+
+    // =================================================================
+    // AMBITO
+    // =================================================================
+    #Dnoexiste = 5;                         // AMBITO: no declarada
+    @tampoco = "x";                         // AMBITO: no declarada
+    #Dlocal = 3;                            // AMBITO: #Dlocal es de #DDos, fuera de ambito
+    #Dp = 1;                                // AMBITO: #Dp es parametro de #DDos, fuera de ambito
+    #Dx = #DHija(3);                        // AMBITO: #DHija es hija de ¿Raiz, main no la ve
+    #Dy = #Dx + #Dfantasma;                 // AMBITO: #Dfantasma no declarada
+
+    // =================================================================
+    // SEMANTICA 1: tipos incompatibles en operaciones
+    // =================================================================
+    #Dx = @c - 5;                           // SEM1: Cadena - Dec (resta)
+    #Dx = ¡f + 1;                           // SEM1: Booleano + Dec (suma)
+    $r = $r * true;                         // SEM1: Real * Booleano (multiplicacion)
+    $r = @c / 2;                            // SEM1: Cadena / Dec (division)
+    ¡f = @c < 3;                            // SEM1: Cadena < Dec (relacional)
+    ¡f = ¡h == 5;                           // SEM1: Booleano == Dec (igualdad)
+    ¡f = #Dx && ¡h;                         // SEM1: Dec && Booleano (logico)
+    #Dx = @c % 2;                           // SEM1: Cadena % Dec (resto)
+    #Dx = #Dy + (@c * 2);                   // SEM1: Cadena * Dec dentro de una expresion
+
+    // =================================================================
+    // SEMANTICA 2: asignaciones (regla 2) y clase que recibe valor (regla 9)
+    // =================================================================
+    #Dx = 2.5;                              // SEM2 1020: Real no cabe en Dec
+    #Bb = #Dx;                              // SEM2 1020: Dec no cabe en Bin
+    @c = 5;                                 // SEM2 1020: Dec no cabe en Cadena
+    ¡f = "x";                               // SEM2 1020: Cadena no cabe en Booleano
+    #Oo = xl1F;                             // SEM2 1020: Hex no cabe en Oct
+    #Dx += 2.5;                             // SEM2 1021: Dec += Real
+    #Dx -= "a";                             // SEM2 1022: Dec -= Cadena
+    #Dx /= 2;                               // SEM2 1022: Dec / Dec da Real, no cabe en Dec
+    #DDos = 5;                              // SEM2 1090: una funcion no recibe valor
+    #DL[1] = "x";                           // SEM2 1020: Cadena en arreglo Dec
+
+    // =================================================================
+    // SEMANTICA 2: condiciones (regla 1)
+    // =================================================================
+    if (#Dx + 1) {                          // SEM2 1010: la condicion del if no es logica
+        #Dy = 1;
+    };
+    if (¡f) {
+        #Dy = 2;
+    } elseif (@c) {                         // SEM2 1011: la condicion del elseif no es logica
+        #Dy = 3;
+    };
+    while ($r) {                            // SEM2 1012: la condicion del while no es logica
+        #Dy = 4;
+    };
+    do {
+        #Dy = 5;
+    } while (5);                            // SEM2 1013: la condicion del do-while no es logica
+
+    // =================================================================
+    // SEMANTICA 2: arreglos (reglas 3, 4 y 5)
+    // =================================================================
+    #DM[1] = 2;                             // SEM2 1030: faltan dimensiones
+    #DL[1, 2] = 3;                          // SEM2 1030: sobran dimensiones
+    #Dx = #DT[0, 1];                        // SEM2 1030: faltan dimensiones (lado derecho)
+    #DL[2.5] = 4;                           // SEM2 1040: indice Real
+    #DL[@c] = 4;                            // SEM2 1040: indice Cadena
+    #DL[¡f] = 4;                            // SEM2 1040: indice Booleano
+    #DL[7] = 1;                             // SEM2 1050: 7 fuera de 0..4
+    #DM[0, 9] = 1;                          // SEM2 1050: 9 fuera de 0..2
+    #Dx = #DL[5];                           // SEM2 1050: 5 fuera de 0..4 (lado derecho)
+
+    // =================================================================
+    // SEMANTICA 2: switch (regla 6)
+    // =================================================================
+    switch (2.5) {                          // SEM2 1060: la expresion del switch es Real
+        case 1:
+            #Dy = 1;
+            break
+    };
+    switch (#Dx) {
+        case "a":                           // SEM2 1061: case Cadena en switch Dec
+            #Dy = 1;
+            break
+        case 2:
+            #Dy = 2;
+            break
+    };
+    switch (@c) {
+        case "a":
+            #Dy = 1;
+            break
+        case 3:                             // SEM2 1061: case Dec en switch Cadena
+            #Dy = 2;
+            break
+    };
+
+    // =================================================================
+    // SEMANTICA 2: operadores unarios (regla 7)
+    // =================================================================
+    ++$r;                                   // SEM2 1070: ++ sobre Real
+    --@c;                                   // SEM2 1070: -- sobre Cadena
+    ¡f = !(5);                              // SEM2 1070: ! sobre Dec
+    ¡f = !(@c);                             // SEM2 1070: ! sobre Cadena
+    #Dx = ~(2.5);                           // SEM2 1070: ~ sobre Real (y SEM2 1020 al asignar)
+    #Dx = ~(¡f);                            // SEM2 1070: ~ sobre Booleano (y SEM2 1020 al asignar)
+
+    // =================================================================
+    // SEMANTICA 2: for (regla 8)
+    // =================================================================
+    for ($r = 0; $r < 5; ++#Di) {           // SEM2 1080: la variable del for es Real
+        #Dy = 1;
+    };
+    for (#Di = 0; #Di + 1; ++#Di) {         // SEM2 1081: la comparacion no es logica
+        #Dy = 2;
+    };
+    for (#Dj = 0; #Dj < 3; ++$q) {          // SEM2 1082: el incremento es sobre un Real (y 1070 por ++ sobre Real)
+        #Dy = 3;
+    };
+    for ($q : @c) {                         // SEM2 1083: for de cadena con variable Real
+        #Dy = 4;
+    };
+    for (@d : #DL) {                        // SEM2 1084: variable Cadena en arreglo Dec
+        #Dy = 5;
+    };
+
+    // =================================================================
+    // SEMANTICA 2: llamadas a funciones (reglas 15 y 16)
+    // =================================================================
+    #Dx = #DDos(1);                         // SEM2 1150: falta un parametro
+    #Dx = #DDos(1, 2.5, 3);                 // SEM2 1150: sobra un parametro
+    #Dx = #DDos("a", 2.5);                  // SEM2 1160: Cadena en parametro Dec
+    #Dx = #DDos(1, "b");                    // SEM2 1160: Cadena en parametro Real
+    ¿e = ¿Raiz(2.5, 3);                     // SEM2 1160: Dec en parametro Booleano
+    Avisa(5);                               // SEM2 1160: Dec en parametro Cadena
+
+    // =================================================================
+    // SEMANTICA 3: parametros de las funciones predefinidas
+    // =================================================================
+    ¿e = SQRT("abc");                       // SEM3 2002: SQRT con Cadena
+    ¿e = sin(true);                         // SEM3 2002: sin con Booleano
+    ¿e = SQRTV(@c, 2);                      // SEM3 2002: SQRTV_p1 Cadena
+    ¿e = SQRTV(2.5, 2.5);                   // SEM3 2004: SQRTV_p2 Real
+    #Dx = POW("a", 2);                      // SEM3 2003: POW_p1 Cadena (y SEM2 1020: la salida no cabe en Dec)
+    #Dx = POW(2, 2.5);                      // SEM3 2004: POW_p2 Real
+    #Dx = STRLEN(5);                        // SEM3 2005: STRLEN con Dec
+    @c = concat(@c, 5);                     // SEM3 2005: concat_p2 Dec
+    copy("literal", @c);                    // SEM3 2006: copy_p1 no es identificador
+    copy(#Dx, @c);                          // SEM3 2006: copy_p1 no es Cadena
+    val(5, #Dy, 10);                        // SEM3 2007: val_p1 no es identificador
+    val(#Dx, #Dy, 7);                       // SEM3 2004: val_p3 debe ser 2, 8, 10 o 16
+    ¡f = str(@c, @d);                       // SEM3 2008: str_p1 Cadena
+    ¡f = str(5, "lit");                     // SEM3 2006: str_p2 no es identificador
+    @c = chr(2.5);                          // SEM3 2009: chr con Real
+    $r = pred(5);                           // SEM3 2010: pred con Dec (y SEM2 1020: la salida Exp no cabe en Real)
+    $r = succ(@c);                          // SEM3 2010: succ con Cadena (y SEM2 1020: la salida Exp no cabe en Real)
+    #Dx = inc(2.5);                         // SEM3 2009: inc con Real
+    #Dx = dec(¡f);                          // SEM3 2009: dec con Booleano
+    ¿e = SQRT(null);                        // SEM3 2002: null no es parametro valido
+    ¿e = SQRT(Avisa("x"));                  // SEM3 2002: un procedimiento no regresa valor (void)
+    #Dx = CLEAR;                            // SEM2 1020: CLEAR no regresa valor (void)
+
+    // =================================================================
+    // LEXICO Y SINTAXIS (al final, para no cortar el analisis de lo anterior)
+    // =================================================================
+    #Dx = 5 ` 3;                            // LEXICO: caracter ` no reconocido (y SINTAXIS: falta operador entre 5 y 3)
+    #Dy = 1;
+    #Dz = 2                                 // SINTAXIS: falta ; (se marcan los tokens de la linea siguiente hasta el ;)
+    #Dk = 3;
+}

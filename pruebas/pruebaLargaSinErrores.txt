@@ -1,0 +1,4121 @@
+// =====================================================================
+// PRUEBA LARGA SIN ERRORES: Lexico + Sintaxis + Ambito + Semantica 1, 2 y 3 + Codigo intermedio
+// =====================================================================
+// Programa valido en todas las fases: no debe marcar NINGUN error, asi que el codigo intermedio
+// se genera completo (la ultima fila de Cuadruplo debe ser FinMetodo Main).
+//
+// Cubre: variables y arreglos 1D/2D/3D de los 8 tipos, constantes binarias, octales y hexadecimales,
+// def de todos los tipos y procedimientos, def anidadas hasta 4 niveles, recursion, varios return,
+// llamadas entre def y con predefinidas como argumento, las 18 predefinidas, operadores aritmeticos,
+// relacionales, logicos, de turno y ^, unarios ! ~ ++ --, asignaciones simples y compuestas,
+// if/elseif/else anidados, while, do-while, for, for-each, switch de Dec y de Cadena, Console.
+//
+// Mismas reglas que cuadSinError y prueba6: retornos del tipo exacto, division solo hacia $ o ¿,
+// POW de Real hacia ¿, sin null, sin def sin parametros, indices constantes dentro del rango,
+// no se compara cadenas, no se asigna entre Bin/Oct/Hex/Dec, for-each solo sobre arreglos 1D,
+// val_p3 solo 2/8/10/16 o id Dec, y val/copy/str_p2 solo con variables simples.
+//
+// Ambito: una def anidada ve variables y parametros de las def que la contienen; la def contenedora
+// solo llama a sus hijas directas; main no ve nada de las def (solo las llama).
+// =====================================================================
+var #Bb, #Bc, #Bm, #Dx, #Dy, #Dz, #Dk, #Dw, #Dn, #Di, #Dj, #Oo, #Oq, #Op, #Xh, #Xv, #Xu, $r, $q, $t, $m, ¿e, ¿g, ¿k, ¿r, @c, @d, @s, @u, @nom, ¡f, ¡h, ¡k, ¡ok;
+var #DL[6], #DM[3,4], #DT[2,2,2], @SL[4], #BL[3], #OL[3], #XL[3], $RL[3], ¿EL[3], ¡LL[3], $RM[2,3], ¿EM[2,2], @SM[2,2], ¡LM[2,2], #DV[10];
+
+// =====================================================================
+// DEFS
+// =====================================================================
+// ---- def identidad de cada tipo
+def #BIdBin(#Bqb)
+main(){
+    return #Bqb;
+};
+def #DIdDec(#Dqd)
+main(){
+    return #Dqd;
+};
+def #OIdOct(#Oqo)
+main(){
+    return #Oqo;
+};
+def #XIdHex(#Xqh)
+main(){
+    return #Xqh;
+};
+def $IdRea($qr)
+main(){
+    return $qr;
+};
+def ¿IdExp(¿qe)
+main(){
+    return ¿qe;
+};
+def @IdCad(@qc)
+main(){
+    return @qc;
+};
+def ¡IdBoo(¡qb)
+main(){
+    return ¡qb;
+};
+def Muestra(@msg)
+main(){
+    Console.log(@msg);
+};
+// ---- recursion
+def #DFact(#Dnf)
+main(){
+    if (#Dnf <= 1) {
+        return 1;
+    };
+    return #Dnf * #DFact(dec(#Dnf));
+};
+def #DFib(#Dnb)
+main(){
+    if (#Dnb < 2) {
+        return #Dnb;
+    } elseif (#Dnb == 2) {
+        return 1;
+    };
+    return #DFib(#Dnb - 1) + #DFib(#Dnb - 2);
+};
+
+// ---- def generadas: ciclos, switch, if anidados, predefinidas, llamadas y def anidadas
+def $Toma(#Xpd)
+var #Dlc, #Blf, ¡la, #Dci;
+main(){
+    #Op = inc(~(xo25));
+    switch (POW(2, 0)) {
+        case 3:
+            Muestra("z");
+            break
+        case 1:
+            switch (#DIdDec(65)) {
+                case 10:
+                    ¡ok = ¡la;
+                    break
+                case 5:
+                    switch (inc(3)) {
+                        case 25:
+                            ¿g = $m / (7.5 * #Dci);
+                            #Bc = #BIdBin(#Bb);
+                            break
+                        case 4:
+                            ¿r = (2 >> 1) >> 1;
+                            break
+                    };
+                    for (#Dci : #DV) {
+                        #Xu = ~(xl2B);
+                    };
+                    break
+                default:
+                    do {
+                        #XL[2] = #Xv;
+                        CLEAR;
+                    } while (¡IdBoo(2^4 != $q));
+            };
+            Muestra(@IdCad(@s));
+            break
+        default:
+            Console.log(!(¡IdBoo(true)));
+            ++#Dn;
+    };
+    #Bc = ~(dec(#Blf));
+    ¡LL[#Dk] = str($RM[1 + 0, 2], @c);
+    ¡LM[1, 0] = ¡IdBoo(false);
+    return succ($IdRea($RM[0, 2]));
+};
+def ¡Gira(#Xph)
+var ¡lc, #Olh, #Dci1;
+    def @Suma(#Xpf)
+    var #Dla, ¿lc, #Dci2;
+        def ¡Gira1(@pg)
+        var ¡lg, #Dlg, ¿lh, #Xlh, #Old, #Dci3;
+            def ¿Crea(@pg1)
+            var #Dle, #Bld, $lb, #Xlf, #Dci4;
+            main(){
+                Muestra(chr(2));
+                if (!(str(#Xu, @pg1))) {
+                    #DV[1] = STRLEN(@IdCad(@pg));
+                    for (#Dci4 = ((#DT[1, 1, 0]) + #Dci1) * 100; #Dci4 < #Dk << 2; ++#Dci4) {
+                        @u = concat(@u, "z" + @pg1);
+                    };
+                    CLEAR;
+                } elseif (¡lg) {
+                    @SM[#Dlg, 1] = @IdCad(@u);
+                } else {
+                    #Xu = xl2B;
+                };
+                return succ(SQRTV(¿g, 4));
+            };
+            def #DProc(¡pe, ¡pe1, ¿pf)
+            var ¡lb, #Bld1, @la, #Xlb, #Dlb, #Dci5;
+            main(){
+                @nom = @SL[2];
+                ¡LM[0, 0] = ¡lc;
+                #Bc = POW(xb11, #Dy);
+                #Dj += ~(#DM[1, 3]);
+                return #DFact(inc(5));
+            };
+        main(){
+            ¿k = ~(#Dw) / #DFib(#Dj);
+            for (#Dci3 = (#DM[1, 2]) << 1; #Dci3 < dec(3); ++#Dci3) {
+                ¿EM[1, 0 + 0] = POW($m, #DL[2 + 0]);
+                Muestra(@SM[1 + 0, 1]);
+                --#Dw;
+            };
+            if ((¡IdBoo(¡ok)) && (($q == (#DT[0, 1, 1])))) {
+                return !(¡ok);
+            };
+            return str(3, @s);
+        };
+        def ¡Filtra(@pa, ¿ph)
+        var @lc, $lb1, #Dci6;
+        main(){
+            $lb1 = #Dla;
+            CLEAR;
+            for ($lb1 : $RL) {
+                for (#Dci6 = POW(#Dy, #Dn); #Dci6 > (5 + #Dk) * 0; --#Dci6) {
+                    #Xh = POW(#XL[1], #Dci2 << 1);
+                };
+                --#Dj;
+            };
+            return !(¿k != ¿EL[2]);
+        };
+    main(){
+        copy(@d, concat(@SM[1, 1], @s));
+        $r = dec(STRLEN(@SL[1]));
+        $m = inc(#Dx >> 1);
+        return chr(#Olh) + 10;
+    };
+main(){
+    #Bc = dec(#BL[2]);
+    ++#Dx;
+    if (!(!(¡LL[2]))) {
+        #BL[1] = POW(#BIdBin(xb11), #Dz);
+        #Xv = POW(#XIdHex(#Xv), #Dz);
+        ¿e = (#Dci1 % 5) / (#Dci1 + #Dci1);
+    } elseif (¿k == ($t + 3.25)) {
+        switch (chr(#Bm)) {
+            case "a":
+                --#Dy;
+                #OL[0 + 0] = #Oq;
+                break
+            case "b":
+                #Bm = ~(inc(#Bm));
+                break
+            default:
+                Muestra(@IdCad(@c));
+                for (#Dci1 = inc(2); #Dci1 > STRLEN(@d); --#Dci1) {
+                    #Bb = inc(#Bm);
+                    #BL[2] = xb101;
+                };
+        };
+    } else {
+        @SM[1, 1] = "prueba";
+    };
+    #XL[1] = #Xh;
+    if (¡IdBoo(!(true))) {
+        do {
+            #Xv = ~(#Xph);
+        } while (#DIdDec(1) != ($r / 0.5));
+        while (¿IdExp(¿e) == (0.5 * 2.5)) {
+            #Oo = POW(~(#Oq), #Di);
+            Console.log(¡h);
+        };
+        #BL[1] = #Bb;
+    } elseif (inc(#DV[1]) <= SQRTV(¿EM[1, 1], #Dz)) {
+        ¡k = !(¡IdBoo(false));
+    } else {
+        #Bb = POW(#BIdBin(#BL[1]), #DV[0] >> 1);
+    };
+    ¡h = ¡ok;
+    @c = "hola";
+    ¡k = ¡ok;
+    ¿EM[1, 0] = #Dn;
+    if ((#DL[2] % 2) != pred($m)) {
+        return true;
+    };
+    return ¡IdBoo(¡f);
+};
+def $Val(#Bpg, ¡pg, $pf)
+var #Olc, #Blf1, #Dla1, #Xlc, $le, #Dci7;
+    def PasoP(@pb, $pa, #Xpd1)
+    var @ld, #Xlh1, ¿la, #Dlb1, #Dci8;
+    main(){
+        #Blf1 = xb1;
+        #XL[0] = inc(dec(#Xu));
+        CLEAR;
+    };
+    def $Gira(#Opc, ¿pb)
+    var ¡ld, $ld, ¿ld, #Xle, #Dci9;
+        def ¿Junta(@pd)
+        var @le, #Dlc1, #Xlh2, #Dci10;
+            def $Toma1(#Xpd2)
+            var ¿lb, #Dlf, $le1, #Blg, #Dci11;
+            main(){
+                if (!(str(¿EL[0], @le))) {
+                    Console.log(($r - #DV[2]) * inc(#Dy));
+                } elseif (¡Gira(#Xlh2)) {
+                    while (¡ok) {
+                        ++#Dn;
+                        #Xle = #XIdHex(POW(#Xlc, #DV[7]));
+                        #Xu = xl2B;
+                    };
+                    @le = @le + (#Dlc1 % 5);
+                } elseif (str(#DV[4] % 5, @le)) {
+                    $RM[#Dci9, #Dx] = $r;
+                } else {
+                    ¿EL[1] = 1.5;
+                };
+                do {
+                    ¡f = !(¡pg);
+                    if (¡IdBoo(str(¿EM[1, 0], @c))) {
+                        #BL[0] = #BL[2];
+                        #Bpg = #Bpg;
+                    } else {
+                        copy(@nom, concat(@d, @SL[1]));
+                        copy(@s, "hola" + @u);
+                    };
+                    ¿ld = ¿EL[1];
+                } while (¿EL[1] < succ($RL[1]));
+                --#Dk;
+                if (¡Gira(POW(#Xv, #DL[3]))) {
+                    return $RM[#Dci7, 0];
+                };
+                return $RM[1, 0];
+            };
+            def ¿Proc($ph, #Xpa)
+            var @lc1, ¿lg, #Olc1, #Dci12;
+            main(){
+                ¡LM[#Di, 1] = !(¡pg);
+                #OL[2] = #Op;
+                switch ((#DM[1, 0]) << 1) {
+                    case 25:
+                        Muestra(@lc1 + "abc");
+                        val(#Dk, #Dw, 8);
+                        break
+                    case 5:
+                        while (false) {
+                            $RL[1] = ((25 + #DV[8]) * 1) / #Dci12;
+                            Muestra("hola");
+                        };
+                        break
+                    case 2:
+                        #Xlc = #Xpa;
+                        break
+                    case 1:
+                        ¡ld = ¡k;
+                        Console.log(pred(¿EL[0]) > succ(¿r));
+                        break
+                    default:
+                        for (#Xv : #XL) {
+                            ¡pg = ¡ok;
+                        };
+                        @SM[1, #Dy] = "abc";
+                };
+                ++#Dk;
+                #XL[2] = dec(#XIdHex(#XL[1]));
+                return 2^2;
+            };
+        main(){
+            for (#Op : #OL) {
+                switch (@IdCad(@s)) {
+                    case "b":
+                        ¡LM[1, 1 + 0] = ¿pb == $m;
+                        val(#Op, #Dla1, 2);
+                        break
+                    case "a":
+                        Console.read($pf);
+                        break
+                    default:
+                        #XL[0] = dec(~(xlFF));
+                        #Xv = #Xlc;
+                };
+            };
+            for (#Dci10 = #Dx; #Dci10 > 100 >> 1; #Dci10 -= 1) {
+                Muestra(chr(#Xle));
+            };
+            return pred(POW(¿e, 10));
+        };
+        def #BFiltra(@ph)
+        var #Olh1, $la, #Dci13;
+        main(){
+            for (#Dw : #DV) {
+                Console.log(¡k);
+            };
+            if (str(¿g > $pf, @d)) {
+                #Xle = inc(POW(#XL[0], #Dci7));
+            } elseif (!(¡IdBoo(¡LL[1]))) {
+                do {
+                    ¡f = !(str(#XL[0], @u));
+                    #Xh = #XIdHex(POW(#Xlc, #Dci7));
+                    copy(@nom, @c);
+                } while (¡LL[1]);
+            } elseif (¡ok) {
+                val(#Olc, #Oq, 10);
+                Muestra(@SM[0, #Dy]);
+            } elseif (¡IdBoo(false)) {
+                while (pred($m) >= ¿e) {
+                    $RL[0] = $q ^ 2;
+                    val(#Dz, #Bc, 10);
+                };
+                $ld = $RL[#Dci7];
+            } else {
+                #Oo = ~(POW(#OL[1], 65));
+            };
+            return inc(dec(#Bb));
+        };
+    main(){
+        switch (inc(#Dy)) {
+            case 5:
+                @u = @SL[0] + 8;
+                copy(@u, @SL[3]);
+                break
+            case 3:
+                do {
+                    #Dci9 = dec((#DM[1, 2]) << 1);
+                    Muestra(@nom);
+                } while (true);
+                for (#Olc : #OL) {
+                    Console.log(#OIdOct(#Op));
+                };
+                break
+            case 2:
+                Muestra(@u + (@SM[1, 1]));
+                break
+            case 25:
+                $r /= #DFib(8);
+                do {
+                    #Dz = POW(#Dx, #Dy % 5);
+                    Console.read(#Oq);
+                } while (true);
+                break
+            default:
+                ¡ld = ¡IdBoo(¡ld);
+        };
+        ++#Dw;
+        #Olc = ~(~(xo17));
+        for (#Dci9 = 7; #Dci9 > (#Dw + #Dw) * 25; #Dci9 -= 1) {
+            Console.log(dec(~(#Oo)));
+            ¿r = (#Dci9 + 3) / POW(#DV[7], 1);
+            Muestra(@IdCad(@d));
+        };
+        return ((#DM[0, 1]) % 3) / STRLEN(@u);
+    };
+main(){
+    #Blf1 = inc(#Blf1);
+    @u = concat("prueba", "compilador") + @IdCad("compilador");
+    #Dn *= #Dy >> 1;
+    Console.log((65 >> 1) >> 1);
+    return $IdRea($Gira(#Op, 2^2));
+};
+def TomaP(#Xpb)
+var @lb, #Xld, #Dlb2, ¡lb1, #Dci14;
+main(){
+    for (#Dci14 = (#DL[2] + #Dx) * 0; #Dci14 < 25; #Dci14 += 1) {
+        ¿r = 2^2;
+        switch (chr(#Bm)) {
+            case "hola":
+                Console.log(xlA);
+                break
+            case "a":
+                Console.log(@IdCad(concat("z", @s)));
+                ¿e = ¿g + pred($q);
+                break
+            case "abc":
+                Muestra(@lb);
+                Console.log(inc(#Xld));
+                break
+            default:
+                #Bc = #Bc;
+        };
+    };
+    do {
+        #Xv = ~(inc(#XL[1]));
+    } while ((25 >> 1) > SQRTV(¿e, 2));
+    #Op = #OIdOct(#Oq);
+    if (¡h) {
+        #BL[1] = inc(POW(#Bm, 8));
+        if (¡ok) {
+            @s = @nom;
+            ¿e = ($r ^ 2) / ¿IdExp(¿e);
+            for (#Dci14 = #Di % 3; #Dci14 < 100 * 16; #Dci14 += 1) {
+                ++#Dy;
+            };
+        } elseif (true) {
+            Console.log(pred((¿EM[0, 1]) + $q));
+        } elseif (¡lb1) {
+            @u = chr(#Oq);
+        } else {
+            #Op = POW(#Oo, #Dn);
+            $RL[1] = $Val(xb1001, ¡h, $r) ^ 2;
+        };
+        #OL[2] = POW(POW(#Op, 100), (#Di + #DV[5]) * 4);
+    } elseif ($q < ($q ^ 2)) {
+        if ((¡Gira(xlA)) && (¡k)) {
+            ¡h = !(¡IdBoo(¡ok));
+            for (#Dci14 = dec(#DM[1, 0]); #Dci14 > inc(0); #Dci14 -= 1) {
+                --#Dj;
+                #Oq = #OL[2];
+                ¿r = ¿EM[1, 0];
+            };
+            #BL[#Dlb2] = #Bm;
+        } elseif (¡lb1) {
+            ¡k = str(2^4, @lb);
+            copy(@d, @c);
+        } elseif (str(#Xu, @lb)) {
+            ¿k /= #Dx + #Dy;
+        } elseif ((str($t, @s)) || ((#Dk < #Dx))) {
+            do {
+                ¿k = $RL[0];
+                Console.log(inc(#OIdOct(#Oo)));
+            } while ((((#DM[0, 0]) + #Dz) * 0) == (¿EM[1, 1]));
+        } else {
+            @lb = chr(#Bc);
+            ¡h = $q > ¿k;
+        };
+        while (¡ok) {
+            for (#Dci14 = ~(#DT[1, 0, 0]); #Dci14 > (#DT[1, 0, 1]) % 3; #Dci14 -= 1) {
+                #OL[1] = #Oq;
+                #Bc = #Bb;
+                Muestra(@IdCad(@SL[0]));
+            };
+            --#Dz;
+            while (¡ok) {
+                $RL[0] = inc(#Dk);
+                --#Dk;
+            };
+        };
+    } elseif ($RL[#Dn] <= (4 / #Dw)) {
+        #Xpb = inc(inc(xl2B));
+        Muestra(@IdCad(@c));
+    } elseif (!(¡h)) {
+        ¡ok = str(3^2 + $q, @d);
+        switch (@lb + $q) {
+            case "a":
+                CLEAR;
+                for (#Dci14 = inc(#DT[0, 1, 0]); #Dci14 < inc(#Dw); ++#Dci14) {
+                    @nom = concat(@nom, @nom) + "x";
+                    #Dj = 5;
+                    @SL[2] = @c;
+                };
+                break
+            case "hola":
+                if ((#Dj - #Dy) != ~(3)) {
+                    ¡k = (($t == 3)) || ((($RM[0, 1]) >= ¿e));
+                };
+                while (str(#Oq, @s)) {
+                    #DV[7 + 0] = (#Di % 2) % 2;
+                    $RL[0] = #DM[#Dy, 0];
+                    #Oo = #Op;
+                };
+                break
+        };
+    };
+    #Bb = ~(#BL[0]);
+    ++#Dci14;
+    @u = concat(@s, @IdCad(@SM[1, 0]));
+};
+def ¡Junta(¡pa, ¿ph1, #Opa)
+var ¡le, #Dlb3, #Xlg, #Blf2, ¿lh1, #Dci15;
+main(){
+    ¿EM[0, #Dn] = ~(3) / #Dw;
+    ++#Dci15;
+    do {
+        #Bc = xb1;
+    } while (¡LL[2]);
+    for (#Dci15 = inc(#Dz); #Dci15 > STRLEN("compilador"); --#Dci15) {
+        @d = concat(@SM[1, #Dz], "compilador");
+        #Dy = (STRLEN("hola") + dec(100)) * 65;
+        for (#Dci15 = (#DM[2, 1]) - #Dz; #Dci15 < (#Dj + #Dy) * 7; ++#Dci15) {
+            ¿lh1 = 65;
+            CLEAR;
+        };
+    };
+    if (false) {
+        for (#Dci15 = 1; #Dci15 < POW(#DT[1, 1, 1], 8); #Dci15 += 1) {
+            @SL[1] = @u;
+        };
+    };
+    ++#Dlb3;
+    return !(100 > ¿lh1);
+};
+def ArmaP(#Bpd, @pa1, ¡pa1)
+var ¿lh2, @le1, #Blf3, #Ole, #Xlg1, #Dci16;
+main(){
+    CLEAR;
+    Console.read(¿g);
+    ¡h = str($Val(#Bb, ¡ok, 2.5), @d);
+    $q = 3 << 1;
+};
+
+def ¿Arma(¿pa, ¡pb)
+var $lh, @la1, #Dci17;
+    def $Suma(#Bpa, ¡ph)
+    var #Xlh3, @le2, ¡lg1, #Dci18;
+        def ¡Junta1(#Opc1, #Xpd3, #Xpb1)
+        var #Xlb1, $lg, #Dci19;
+        main(){
+            #Op = #Opc1;
+            #Dk = 8;
+            #Oo = ~(~(#OL[2]));
+            CLEAR;
+            if (false) {
+                return ¡Junta(¡f, sin(2), #OL[2]);
+            };
+            return ¡Junta(str(xl2B, @c), ¿IdExp(¿pa), #Oo);
+        };
+        def @Gira(#Bpg1, #Xpa1, #Opg)
+        var $lh1, #Dlh, ¡la1, ¿la1, #Blg1, #Dci20;
+        main(){
+            do {
+                while (¡k) {
+                    ¡pb = ¡f;
+                };
+                ¡LL[2] = ¡lg1;
+                if ((¡h) || (¡Junta(¡LL[1], ¿EM[1, 1], #Oo))) {
+                    copy(@c, @d);
+                    ++#Di;
+                } elseif (¡IdBoo((true) && ((¡LM[1, 0])))) {
+                    @SL[1] = @SM[1, 0];
+                    @nom = chr(#Xlh3) + @u;
+                } elseif (¡ph) {
+                    ¡ok = ((¿la1 == 3.25)) && (¡k);
+                };
+            } while (¡lg1);
+            copy(@s, @IdCad(@SL[3]));
+            do {
+                switch (@c + @c) {
+                    case "fin":
+                        TomaP(POW(#Xu, #Dci20));
+                        break
+                    case "a":
+                        $q = $lh1;
+                        break
+                    default:
+                        Console.log(¡la1);
+                };
+            } while (¡h);
+            ArmaP(inc(#BL[1]), @nom, ¡lg1);
+            return @u;
+        };
+    main(){
+        --#Dk;
+        ¿k /= 16;
+        #Xu = POW(#Xh, 25);
+        #Op = dec(#OIdOct(xo17));
+        if (¡IdBoo(¡Gira(#Xv))) {
+            return succ(succ(10.0));
+        };
+        return $IdRea($t);
+    };
+main(){
+    for (#Dci17 = #Dw >> 1; #Dci17 < #Dk << 2; ++#Dci17) {
+        for ($t : $RL) {
+            TomaP(#Xh);
+            while (¿IdExp(¿e) != 2^2) {
+                $RM[0, 1] = dec(#Dn);
+                #DV[5] = POW(1 >> 1, 25);
+                TomaP(#Xh);
+            };
+        };
+        TomaP(#Xh);
+        @SM[0, 0] = @SL[0];
+    };
+    ++#Dz;
+    switch (@d + 7.5) {
+        case "b":
+            ¿k = POW(STRLEN(@s), STRLEN(@s));
+            break
+        case "fin":
+            ++#Dci17;
+            break
+        default:
+            ¡f = (¿k + 0.5) == ~(3);
+    };
+    do {
+        #Oq = inc(POW(#Op, #Dx));
+    } while (¡f);
+    if (¡ok) {
+        return ¿IdExp(SQRTV(#Dj, #Dz));
+    };
+    return sqr(¿g);
+};
+def #BSuma(¿pd)
+var #Xld1, ¡lg2, $ld1, @lh, #Blh, #Dci21;
+    def $Lee(#Xpg, #Dpb, ¿ph2)
+    var ¡lf, #Olb, ¿la2, #Dld, #Xlh4, #Dci22;
+        def #BLee(#Bpg2, #Opc2, ¿pb1)
+        var #Dlh1, @lg, #Olh2, #Dci23;
+            def ¿Toma(@pb1, ¿pe)
+            var #Olf, #Dlg1, #Dci24;
+            main(){
+                #Olh2 = #Olb;
+                Console.read(#Bpg2);
+                #Opc2 = #Olf;
+                CLEAR;
+                return ¿e;
+            };
+            def $Proc(#Dpa, $pf1)
+            var $lh2, #Dla2, ¿le, #Xla, #Bld2, #Dci25;
+            main(){
+                ¡h = !(!(¡LL[1]));
+                ¡lg2 = ¡f;
+                $lh2 -= #DIdDec(#Dw);
+                return $t;
+            };
+        main(){
+            $m += $Proc(8, 0.5);
+            $r = $m;
+            @SL[1 + 0] = @d;
+            for (#Dci23 = #DT[1, 0 + 0, 1]; #Dci23 < 0 << 2; ++#Dci23) {
+                for (#Dci23 = #Dlh1 - 0; #Dci23 < 8; #Dci23 += 1) {
+                    val(#Bm, #Xh, 8);
+                };
+                $r += 0 / 10;
+            };
+            return inc(#Bc);
+        };
+    main(){
+        ¿r = $m ^ 2;
+        Console.read(¿ph2);
+        @SL[0] = @SL[#Dn];
+        if (¡LL[0]) {
+            val(#Dci22, #Dn, #Dld);
+            ¿EM[1, 1 + 0] = SQRTV((#Dj + (#DT[0, 0, 0])) * 3, #Di);
+        } elseif (¡k) {
+            for (#Dci22 = inc(16); #Dci22 > #Dz >> 1; #Dci22 -= 1) {
+                #OL[#Dld] = #OIdOct(#Oo);
+                #BL[2] = ~(xb101);
+                ¡LM[1 + 0, 1] = ¡lf;
+            };
+            TomaP(#Xv);
+        } elseif (¡k) {
+            ArmaP(#Bc, chr(#Bb), true);
+            #Di = #Dj << 1;
+        } else {
+            --#Dn;
+            while ((str(#Xu, @u)) || (¡IdBoo(¡k))) {
+                $RL[2] = ~(#DFact(8));
+                ¡k = (#Dj / #Dk) != SQRT(#Dx);
+            };
+        };
+        for (#Dci22 = 7; #Dci22 > ~(#Di); --#Dci22) {
+            switch (16) {
+                case 2:
+                    Console.read(@u);
+                    break
+                case 4:
+                    ¿EL[0] = $q + POW(7, #Di);
+                    break
+                case 3:
+                    ++#Dpb;
+                    break
+                case 10:
+                    #Xv = dec(#XL[0]);
+                    break
+                default:
+                    #DT[1, 0, 0] = #Di;
+                    ¡k = ¡Gira(#Xv);
+            };
+        };
+        return $IdRea(pred($RM[0, 1]));
+    };
+    def ¡Mide(#Dpb1, #Xpf1, ¡pg1)
+    var #Xlf1, ¡lh, #Dci26;
+        def #DSuma(#Bpg3, $pc, #Xpb2)
+        var #Blc, @lf, #Dci27;
+        main(){
+            @nom = @IdCad(@d);
+            ¿g = $pc;
+            --#Dj;
+            if (!(#Dci26 <= #Dpb1)) {
+                CLEAR;
+            } elseif ((true) || (str(#Xv, @u))) {
+                @lh = "z";
+            } elseif ($Val(xb1001, ¡LL[2], $t) == ($m ^ 2)) {
+                #Bm = xb1;
+            } elseif (STRLEN(@d) > (($RM[0, 0]) ^ 2)) {
+                ++#Dx;
+            };
+            for (@lh : @SL) {
+                #Xu = #Xpb2;
+            };
+            return (#Dk >> 1) << 1;
+        };
+    main(){
+        ¡h = (((true) || ((¡LM[0, 1])))) || (str(#Xld1, @lh));
+        #Oo = #Oo;
+        TomaP(#XIdHex(xl2B));
+        return ($m / ¿g) != sin(¿e);
+    };
+main(){
+    #Dy -= (#Dy + 1) * 3;
+    #Xv = POW(inc(#XL[0]), (5 + #Dy) * 8);
+    $t = ($RL[2] - #Dy) * (3 << 1);
+    #Xu = #XIdHex(xl2B);
+    for (#Oq : #OL) {
+        TomaP(~(#XL[2]));
+    };
+    @SL[1] = chr(#OIdOct(#Oo));
+    copy(@lh, @c);
+    ¡lg2 = (((true) && (¡lg2))) || (¡h);
+    if (#Dn >= ¿r) {
+        return inc(dec(#Bm));
+    };
+    return POW(#Blh, ~(#Dx));
+};
+def ValP(@ph1)
+var ¡lc1, #Blh1, $lb2, ¿le1, #Dci28;
+    def ¡Proc(@pc, @pd1, #Xpa2)
+    var ¡ld1, #Ola, #Xlg2, #Bld3, #Dci29;
+        def ¿Proc1(#Opd, #Xpb3)
+        var #Dlf1, #Xlf2, #Olh3, #Dci30;
+        main(){
+            Console.log(concat(@nom, concat(@nom, "dato")));
+            CLEAR;
+            do {
+                #Xlf2 = POW(inc(#Xlg2), 8 + #Dci29);
+                #Xu = POW(inc(#Xh), #Dci28 * 16);
+            } while ($lb2 != succ(¿g));
+            switch (@IdCad("x")) {
+                case "fin":
+                    switch (@s) {
+                        case "abc":
+                            #Oo = #Op;
+                            break
+                        case "a":
+                            #OL[2] = xo3;
+                            @nom = concat(@pd1, @nom);
+                            break
+                        default:
+                            #Dz = #DIdDec((#Dy + 8) * 65);
+                    };
+                    break
+                case "x":
+                    do {
+                        Muestra(@IdCad(@nom));
+                    } while (!(!(false)));
+                    for (#Dci30 = dec(5); #Dci30 < ((#DT[1, 1, 1]) + 0) * 5; ++#Dci30) {
+                        ¡LM[0, 1] = true;
+                        #Dz += POW(#Dn, #Dci28);
+                    };
+                    break
+                case "abc":
+                    do {
+                        #Blh1 = #Bb;
+                        ¿e = STRLEN(@pd1 + "x");
+                    } while (¡ok);
+                    break
+                default:
+                    while (true) {
+                        ¡ld1 = false;
+                    };
+            };
+            return succ(¿IdExp(¿k));
+        };
+    main(){
+        for (#Dci29 = #Dj; #Dci29 > inc(#Dw); --#Dci29) {
+            ++#Dci28;
+        };
+        for (¿e : ¿EL) {
+            switch (dec(#DT[0, 1, 1])) {
+                case 25:
+                    $lb2 = #Dci28;
+                    break
+                case 10:
+                    @ph1 = @nom;
+                    val(#Op, #Di, 2);
+                    break
+                case 2:
+                    TomaP(#XIdHex(xlFF));
+                    break
+                case 1:
+                    #Xu = #Xh;
+                    #Blh1 = dec(#Bb);
+                    break
+            };
+            for (#Dci29 = 100 << 2; #Dci29 < #DV[0]; #Dci29 += 1) {
+                #Dk = STRLEN(@ph1);
+                TomaP(xlA);
+            };
+        };
+        if (true) {
+            return ((#Dx + #Dj) * 25) <= POW(#DL[1], 2);
+        };
+        return ¡k;
+    };
+    def #BProc(#Xph1, $pa1)
+    var #Ble, #Dlh2, #Ola1, $le2, #Dci31;
+    main(){
+        ¿EM[0, 1] = ¿k + 2^3;
+        do {
+            CLEAR;
+        } while ((((¡h) && (¡f))) && ((¡LM[0, 0])));
+        #Xh = inc(#Xph1);
+        return #Bb;
+    };
+main(){
+    for (#Dci28 = inc(#Dci28); #Dci28 > (#Dw + 0) * 0; #Dci28 -= 1) {
+        while (($q / 2^2) > pred(2^4)) {
+            #Op = POW(dec(#Oq), #Dn % 5);
+        };
+        for (#Dci28 = #Di; #Dci28 < (#DT[0, 0, 0]) % 2; ++#Dci28) {
+            @SL[0 + 0] = @IdCad(@d + @s);
+            ++#Di;
+            if (¡IdBoo(!(¡LL[2]))) {
+                #Bc = ~(~(#Blh1));
+            };
+        };
+        #Dk *= #Dci28 << 2;
+    };
+    #Bc = #Bc;
+    if (!((false) && (¡LL[0]))) {
+        for (#Dci28 = inc(#Di); #Dci28 < POW(#DV[4], #DV[9]); ++#Dci28) {
+            for (#Dci28 = 16; #Dci28 > #Dz; #Dci28 -= 1) {
+                @s = "compilador";
+                #Xu = #Xh;
+            };
+            ++#Dz;
+            #DT[0, #Dj, #Dy] = 100;
+        };
+    } elseif (succ(7.5) < (#DV[3] << 1)) {
+        #Xu = POW(#XL[0], (#DV[8] + #Dw) * 0);
+    } else {
+        while (¡LL[1]) {
+            do {
+                #Xh = POW(#Xh, #Dn);
+            } while (¡LL[#Dn]);
+        };
+    };
+    #BL[0] = #Bb;
+    Muestra("abc");
+    #Xh = #XL[2];
+    @SM[1, #Dw] = @IdCad("z");
+    --#Dk;
+};
+def #DRevisa(#Bpe, #Dpf, ¿pg)
+var #Xla1, $la1, #Blb, ¿lc1, @lb1, #Dci32;
+    def ¿Paso(#Xpb4, @pe, @pg2)
+    var #Bld4, #Olc2, #Dci33;
+    main(){
+        for (#Dz : #DL) {
+            #Dy = STRLEN(@SL[1]) >> 1;
+            for (#Dci33 = POW(#Dj, 25); #Dci33 < dec(16); ++#Dci33) {
+                #Xh = #XIdHex(#XIdHex(xlFF));
+                #Olc2 = #Oq;
+                copy(@s, @SM[1, 0]);
+            };
+        };
+        ++#Dpf;
+        return ¿EM[1, 1];
+    };
+    def @Proc(#Bph)
+    var #Ble1, #Xld2, #Dlc2, #Dci34;
+    main(){
+        CLEAR;
+        if ((str(#Bb, @c)) && (¡LL[2])) {
+            Muestra(@IdCad("abc"));
+            #Oo = #OL[0];
+        };
+        return @d;
+    };
+main(){
+    switch (#Dpf << 1) {
+        case 2:
+            while (#DFact(2) >= ¿lc1) {
+                do {
+                    #Blb = POW(~(#BL[2]), #DFib(#Dj));
+                    --#Dk;
+                    #Xla1 = dec(#Xu);
+                } while (¡Junta(str(#Dk, @nom), ¿EL[0] - 5, xo3));
+                #OL[2] = inc(#Oq);
+                Console.log(xb1);
+            };
+            break
+        case 5:
+            #Dpf = #DL[4] << 2;
+            #Dw += POW(#Dy, #DV[9]);
+            break
+        default:
+            CLEAR;
+            #Bpe = #BL[0];
+    };
+    @SM[0 + 0, 1] = @nom;
+    #Xla1 = #Xu;
+    copy(@lb1, @Proc(#Bpe));
+    if (false) {
+        return POW(#DL[5] << 1, ~(#DM[1, 0]));
+    };
+    return POW(#Dw, #DT[0, 1, 1]) * inc(#Dj);
+};
+def ¡Paso(¿pc, #Xpd4, #Dpa1)
+var #Dld1, @lg1, #Dci35;
+    def ¿Revisa(#Ope, #Opf, #Opc3)
+    var ¿lc2, #Blb1, ¡ld2, #Dci36;
+    main(){
+        #OL[1 + 0] = #OL[2];
+        #Xpd4 = POW(~(xl1F), 7);
+        return pred($t) / ($RM[0, #Dn]);
+    };
+main(){
+    $RM[1, 0] = #Dci35;
+    TomaP(inc(#Xv));
+    if (!(¡k)) {
+        if ((100 / (#DT[1, 0, 1])) >= $q) {
+            #BL[0] = dec(#Bc);
+            if ((str(#Xv, @c)) && ((2 != $t))) {
+                ++#Dk;
+            } elseif (str(dec(#Bc), @s)) {
+                #Bc = #BIdBin(xb1);
+                #DV[#Dj] = dec(~(65));
+            } elseif (¡k) {
+                ¡LM[1, 1] = !(((¡LM[1, 1])) && (¡h));
+            } else {
+                ¿k += POW(16, #DM[0, 1]);
+            };
+        } else {
+            switch (concat(@lg1, "x")) {
+                case "a":
+                    copy(@nom, @u);
+                    break
+                case "fin":
+                    CLEAR;
+                    ¿g = $t;
+                    break
+                case "b":
+                    Console.log(~(~(#BL[0])));
+                    break
+            };
+            $m = ((#DT[1, 0, 0]) * #Di) % 3;
+        };
+        if (dec(#Dj) > (#Dz % 5)) {
+            ¡f = ¡Junta((¡h) && (¡f), ¿r, POW(#OL[0], 2));
+            #Oq = POW(dec(#Oo), (#Di + #Dj) * 4);
+        } elseif (¡LM[1, 0]) {
+            $r = POW(dec(16), #DFact(#Di));
+            for (#Dci35 = #Di % 3; #Dci35 < #DV[3] << 2; #Dci35 += 1) {
+                --#Dpa1;
+                #Dld1 = inc(#Dk) % 2;
+                Console.log(4);
+            };
+        } elseif (str(SQRTV(2.5, 5), @nom)) {
+            do {
+                #Di = #Dz;
+                #Bc = ~(xb11);
+                ¡f = ¡Junta(#Dz == ¿pc, ¿g, ~(xo7));
+            } while (!(2^3 <= $q));
+        } elseif (((#Dn + #Dn) * 0) == #Dj) {
+            TomaP(POW(#XL[0], 1));
+        } else {
+            ++#Dz;
+        };
+        ¡LM[0, 0 + 0] = ¡f;
+    };
+    val(#Dx, #Op, 10);
+    ¿k -= POW(3.25, #Dpa1);
+    if (false) {
+        return ¡Junta((true) || (¡f), ¿e + 3.25, #Oq);
+    };
+    return true;
+};
+def ¡Busca(¡ph1, ¿pe1, #Dpf1)
+var #Ble2, #Xla2, #Dci37;
+    def ¿Mueve($pa2)
+    var ¡lf1, #Xlg3, $lb3, #Ola2, #Dci38;
+    main(){
+        Console.log(#DL[#Di] >> 1);
+        Console.log((1.5 / 3.25) != ($t ^ 2));
+        ¡LL[#Dj] = ¡f;
+        if (SQRTV($r, #DV[2]) >= ($m + $lb3)) {
+            return ¿Arma(¿g, ¡ph1) + $m;
+        };
+        return POW(1.5 ^ 2, 4 >> 1);
+    };
+    def @Revisa(¡pd)
+    var $lh3, @lb2, #Dci39;
+        def #DRevisa1(#Bpf, #Opa1)
+        var #Xlh5, ¿lg1, $lh4, #Dci40;
+        main(){
+            #Xv = POW(#Xla2, (#DM[1, 3]) << 1);
+            CLEAR;
+            if (2.5 >= (¿EM[0 + 0, 0 + 0])) {
+                $lh4 = pred($r);
+                ¿g /= POW(¿lg1, #DT[1, 0, 1]);
+                #Xu = #Xh;
+            } elseif (dec(#Dy) >= 16) {
+                if (¡k) {
+                    #Xla2 = ~(POW(#Xlh5, #Dn));
+                    ¿pe1 = STRLEN("hola");
+                } elseif (¡ok) {
+                    ¿pe1 = SQRTV(#Dpf1 / (#DT[1, 0, 1]), STRLEN(@d));
+                    ValP(@c);
+                };
+            } elseif (str(xb1, @lb2)) {
+                ArmaP(#Bb, @u + $q, ¡LM[1, #Dz]);
+                if (¡k) {
+                    #Dk = POW(#Dj, POW(#Dj, 10));
+                    --#Dx;
+                    ValP(@IdCad(@lb2));
+                } else {
+                    #Bpf = #Ble2;
+                    $r = #Dn % 5;
+                };
+            };
+            ¡LL[1] = false;
+            Muestra(@IdCad(@c));
+            return ((0 + 100) + #DFib(4)) * 5;
+        };
+    main(){
+        ¡k = ¡IdBoo($q != #Dpf1);
+        if (¿k == (2 % 2)) {
+            for (#Dci39 = #DL[1] % 3; #Dci39 < 3; #Dci39 += 1) {
+                --#Dk;
+                ¡ph1 = ¡h;
+                @nom = concat(@SL[0], @IdCad(@s));
+            };
+        } elseif (¡h) {
+            #Oq = #Op;
+        } else {
+            ++#Dj;
+        };
+        if (¡Junta(¡IdBoo(¡ok), cos(¿EL[1]), dec(#Oq))) {
+            return concat(concat(@nom, @s), @u);
+        };
+        return @c;
+    };
+main(){
+    if (¡h) {
+        if (¡f) {
+            ++#Dx;
+            Muestra(@SM[#Dj, 1]);
+            for (¿g : ¿EL) {
+                copy(@nom, @nom + "prueba");
+                $m = #Dx << 1;
+            };
+        } elseif (¡ok) {
+            ¿r = #Di;
+        } elseif (str(inc(7), @c)) {
+            for (#Dci37 = 25 >> 1; #Dci37 > STRLEN(@u); #Dci37 -= 1) {
+                @u = concat(concat(@c, @d), @s);
+                ¡h = !(¿g == ¿EL[1]);
+                --#Dk;
+            };
+        } elseif (¡LL[0]) {
+            for (#Dci37 = (7 + #Dpf1) * 1; #Dci37 > (#Dn + #DV[9]) * 7; #Dci37 -= 1) {
+                #BL[2] = inc(#Ble2);
+                TomaP(~(#Xv));
+            };
+            for (#Dci37 = #Dn % 5; #Dci37 < inc(#Dy); ++#Dci37) {
+                #BL[2] = xb1;
+                ValP(chr(#Dx));
+            };
+        } else {
+            #Op = POW(~(#OL[1]), #Dw);
+            --#Dci37;
+        };
+    } elseif (¡Paso(($RM[0, 2]) / (¿EM[1, 0]), #Xv, STRLEN("hola"))) {
+        CLEAR;
+    };
+    if (!(¿k < 3^2)) {
+        for (#Dci37 = POW(0, 0); #Dci37 < #DM[#Dpf1, #Dz]; #Dci37 += 1) {
+            TomaP(xlFF);
+            if (¡ok) {
+                ValP(concat(@nom, @c));
+                ¡ph1 = !(#Dpf1 <= 5);
+                Muestra(chr(#Oq));
+            } elseif ((str(#Xh, @d)) && (false)) {
+                @u = chr(#OIdOct(#Op));
+            } elseif (str($RM[#Dw, #Dy], @d)) {
+                #XL[0 + 0] = #XIdHex(inc(#Xu));
+                ¡h = true;
+            } elseif (!(#Dj == #Dk)) {
+                ¿EM[1, 0] = ($RM[0, #Dn]) ^ 2;
+            } else {
+                #XL[1] = #XIdHex(~(#Xu));
+                #Xv = #Xv;
+            };
+            ++#Dpf1;
+        };
+        #Oq = ~(#OL[1 + 0]);
+        ArmaP(#BL[0], "abc", !(¡ok));
+    } elseif (¡k) {
+        ¿e /= #Dw << 1;
+    } elseif (¡LL[#Dci37]) {
+        for (#Dci37 = 25; #Dci37 > 16; #Dci37 -= 1) {
+            while (¡Paso(¿Arma(2^4, ¡f), #Xv, inc(4))) {
+                #DL[4] = #DM[#Dw, 3];
+                @s = concat(@Revisa(true), @d);
+                #Ble2 = #Bb;
+            };
+            --#Dpf1;
+        };
+        @c = chr(POW(#Oo, 16));
+    } elseif (#Dn > STRLEN("z")) {
+        #BL[2] = inc(#Ble2);
+    };
+    Muestra(concat(@c, @u));
+    #Oo = ~(#Oo);
+    #Xla2 = #Xla2;
+    if ((0.5 + #Dpf1) <= pred(0.5)) {
+        return (!(¡k)) || (¡ok);
+    };
+    return !(!(¡f));
+};
+
+def ¿Lee(@pa2, #Dpd, #Bpe1)
+var #Xlh6, #Blf4, #Dlh3, #Ola3, @la2, #Dci41;
+main(){
+    Console.log(@IdCad(@IdCad(@SL[2])));
+    if (dec(#Dx) != $q) {
+        #BL[0 + 0] = #BIdBin(xb101);
+    } elseif (((¡LM[#Dy, #Dci41])) && (($q >= ¿r))) {
+        do {
+            for (¿r : ¿EL) {
+                --#Dn;
+                --#Dj;
+            };
+        } while (¡ok);
+        #Xv = #XL[#Dz];
+    } elseif (!(!(¡k))) {
+        for (#Dci41 = inc(#DM[0, 2]); #Dci41 < ~(10); ++#Dci41) {
+            #Op = #OIdOct(xo3);
+            $RL[#Dci41] = #DFact(#Dw);
+            #OL[0] = #OIdOct(#OIdOct(#OL[0]));
+        };
+    } elseif (¡Paso(pred(¿e), #XIdHex(#Xlh6), #DFib(2))) {
+        --#Dj;
+    } else {
+        $t += 10.0;
+        Muestra(@IdCad(@nom));
+    };
+    #Bb = ~(#Bb);
+    Console.log(@d);
+    if (¡k) {
+        if ((str(¡ok, @u)) || (¡h)) {
+            #Dpd = 1;
+            for (#Dci41 = #DV[7]; #Dci41 > STRLEN(@c); --#Dci41) {
+                Console.read(#Bm);
+            };
+        } elseif (((#Dk <= #Dlh3)) || (str($q, @la2))) {
+            ¿e = pred(¿Arma(¿r, ¡LM[0, 0]));
+            TomaP(#Xlh6);
+        } elseif (¡LL[1]) {
+            for (#Dci41 = #Di; #Dci41 < POW(#Dlh3, #Dpd); ++#Dci41) {
+                Muestra(@d + (@SM[0, 1]));
+                #Dz = STRLEN(@la2);
+                @nom = concat(@d, @la2) + $q;
+            };
+            #XL[1] = #Xu;
+        } else {
+            for (#Dn : #DV) {
+                @u = @la2;
+                ¡LM[0, 0] = ¡k;
+            };
+            if (str(~(#Bm), @d)) {
+                @nom = "hola";
+                #OL[#Dci41] = ~(xo3);
+                ¿EM[0, 1] = $RM[0, 2];
+            } else {
+                Console.log(#OL[0]);
+                #Oo = #OL[2 + 0];
+            };
+        };
+    } else {
+        for (#Dci41 = dec(7); #Dci41 > 16; --#Dci41) {
+            @SL[#Dz] = @d;
+            if (pred(¿r) != (($RM[1, 1]) ^ 2)) {
+                copy(@pa2, @pa2);
+                ¿g /= 2 << 2;
+            } elseif (¡Junta((false) && (¡f), pred(¿k), #OL[2])) {
+                #OL[2] = POW(#Oo, #Dk);
+                ¡h = false;
+            } elseif ((!(¡ok)) && (((¡LL[2]) || (false)))) {
+                ¿k = #Dw;
+            };
+        };
+    };
+    #Blf4 = #Blf4;
+    --#Dj;
+    ¿k = $RL[1] ^ 2;
+    if ($t != ((65 + #Dx) * 5)) {
+        return ¿k;
+    };
+    return ¿r + ¿e;
+};
+def ¿Mide(#Dpf2)
+var #Xlf3, ¿le2, #Dci42;
+main(){
+    #Oo = dec(#OIdOct(#Oq));
+    @nom = concat(@SL[0], chr(#Oq));
+    Console.log(#Dn);
+    ++#Dj;
+    $RL[0] = $IdRea($m) * (#Dci42 + 4);
+    val(#Dy, #Xlf3, 8);
+    #Xv = POW(~(#XL[0]), #Dz);
+    #Xu = POW(#XIdHex(#Xlf3), #Di << 1);
+    return ¿g;
+};
+def #DProc1(#Dpc, @ph2)
+var #Dlc3, $la2, #Olb1, #Dci43;
+main(){
+    copy(@u, concat(@nom, @s));
+    if ((str(¡f, @d)) && (¡f)) {
+        if ((str($r, @ph2)) || (false)) {
+            #Oo = POW(#Olb1, #Dlc3);
+        } else {
+            ¡k = ((#DT[1, 1, 0]) % 3) != inc(#Dk);
+            if (str($RL[#Dlc3], @u)) {
+                ¿e /= $t / (¿EM[0, 0]);
+                #Op = #Oo;
+            };
+        };
+    } elseif (¡Gira(#Xu)) {
+        for (#Dci43 = 65 % 5; #Dci43 < (#DM[2, 0]) % 2; #Dci43 += 1) {
+            for ($m : $RL) {
+                #Xh = #XIdHex(~(#Xv));
+            };
+        };
+    } else {
+        for (¡f : ¡LL) {
+            $RL[2] = POW(100, POW(#Dci43, #DT[0, 0, 0]));
+            ++#Dpc;
+        };
+        #XL[2] = #Xu;
+    };
+    TomaP(#Xh);
+    #Bb = #Bb;
+    #BL[2] = #BL[1];
+    ArmaP(~(#Bm), "z", ¡h);
+    #XL[0] = ~(#XL[0]);
+    return STRLEN(@SL[1]);
+};
+def #DSuma1(#Dpa2, @pb2, $pg)
+var @lh1, ¡lf2, ¿lc3, #Xlg4, #Dci44;
+    def @Paso(#Dph, #Dpe)
+    var ¡lb2, ¿lb1, #Olb2, #Dci45;
+    main(){
+        for (#Dci45 = #Di; #Dci45 < #Dph << 2; #Dci45 += 1) {
+            ¡lb2 = ¡LM[1, 0];
+            while (true) {
+                Console.read(#Dw);
+                Console.log(POW($q, #DM[2, 2]));
+                #Xh = #XIdHex(xl2B);
+            };
+        };
+        @d = @IdCad(@d);
+        #Di = ((#Dx + #Dn) * 4) % 5;
+        copy(@pb2, @lh1);
+        return chr(#BSuma(¿EM[1, 1]));
+    };
+    def SumaP(#Xpg1)
+    var ¡lg3, @lc2, $la3, #Xlc1, #Dci46;
+    main(){
+        --#Dpa2;
+        Console.read(#Dy);
+        while (¡Gira(dec(#Xpg1))) {
+            do {
+                ¡lf2 = ¡IdBoo(¡lg3);
+                CLEAR;
+                #Xlg4 = dec(#Xh);
+            } while (true);
+        };
+    };
+main(){
+    for (#Dci44 = inc(#Dz); #Dci44 > #Dy - #DL[4]; #Dci44 -= 1) {
+        @u = @Paso(dec(3), #DRevisa(xb11, #Dw, ¿g));
+        @u = concat(chr(xlA), "prueba");
+        #Bc = #Bm;
+    };
+    CLEAR;
+    for (#Dci44 = #DT[0 + 0, 0, 0]; #Dci44 > #DRevisa(#Bb, #DL[1], ¿EM[0, 1]); --#Dci44) {
+        for (#Dci44 = #Dci44 - 16; #Dci44 > #Dk - #DL[3]; #Dci44 -= 1) {
+            do {
+                #XL[1] = ~(#XL[2]);
+                val(#Bm, #Dk, 2);
+                #Dci44 = #DRevisa(#BL[0], POW(#DL[5], 5), succ(¿r));
+            } while (POW(4, #DM[2, 1]) != (#Dj >> 1));
+            #Bc = POW(#Bb, dec(1));
+        };
+        ¿g = POW(STRLEN(@SL[0]), #Dw);
+        #Xv = POW(#Xlg4, #DL[5]);
+    };
+    #XL[1] = #XIdHex(inc(#Xlg4));
+    switch (#Dz) {
+        case 2:
+            for (#Dci44 = ~(#DV[5]); #Dci44 > #DT[1, 1 + 0, 1]; --#Dci44) {
+                CLEAR;
+            };
+            break
+        case 1:
+            #Oq = #Op;
+            CLEAR;
+            break
+        case 3:
+            if (str(dec(#Di), @pb2)) {
+                ¿lc3 = #DFib(POW(25, 100));
+                for (¿lc3 : ¿EL) {
+                    #OL[1] = #Oo;
+                };
+            };
+            break
+        case 5:
+            ++#Di;
+            copy(@pb2, concat(@nom, @c));
+            break
+        default:
+            ¡h = str(0.5, @lh1);
+            Muestra(@IdCad(@nom));
+    };
+    Console.read(#Oq);
+    return #Dz;
+};
+def @Proc1(@pe1, @pb3)
+var #Olc3, #Bld5, #Xlc2, #Dci47;
+main(){
+    for (#Dy : #DV) {
+        Console.log(POW(#Oq, #DSuma1(5, "abc", 0.5)));
+    };
+    while (¡LL[0]) {
+        --#Dci47;
+        Console.log(#Dx);
+    };
+    if ((str(10.0, @pe1)) && (str(xlFF, @c))) {
+        #Dk = ~(#DM[0, 0]) % 2;
+        if (str(#Op, @s)) {
+            switch (3) {
+                case 25:
+                    $m = #Dx - STRLEN(@u);
+                    break
+                case 2:
+                    ++#Dw;
+                    @SL[0 + 0] = chr(~(#XL[2]));
+                    break
+                case 3:
+                    CLEAR;
+                    break
+                case 1:
+                    Console.log(¿EM[1, #Dk]);
+                    break
+                default:
+                    #XL[0 + 0] = POW(dec(#Xlc2), ~(#Dn));
+                    #OL[0] = inc(#Oq);
+            };
+            Muestra("z");
+            ArmaP(#BL[#Dk], chr(#Bb), ¡f);
+        } else {
+            while (¡ok) {
+                @SM[#Dj, 1] = concat(chr(#BL[1]), @pb3 + 8);
+                @pb3 = @nom;
+                @pe1 = concat(@nom, chr(#Xu));
+            };
+        };
+        ¿r = 2.5;
+    } elseif (true) {
+        #Dx = ((#Di - (#DM[1, 2])) + #Dci47) * 16;
+        #OL[0] = #Oo;
+    } elseif (¡f) {
+        @SM[#Dy, 1] = @nom;
+    } else {
+        if (str(#BSuma(¿k), @c)) {
+            ¡h = str(str(¡f, @d), @pe1);
+        };
+    };
+    for (#Dci47 = 1 % 2; #Dci47 > dec(#DT[0, 0, 0]); --#Dci47) {
+        Muestra(concat(@s, @c));
+        ArmaP(#BSuma(¿e), chr(#OL[1]), #Dk > ¿g);
+    };
+    for (#Dx : #DL) {
+        @u = @nom;
+        switch (#Dz) {
+            case 10:
+                ValP(concat("abc", "compilador"));
+                #Op = dec(#OL[0]);
+                break
+            case 4:
+                for ($t : $RL) {
+                    $m /= #Dk >> 1;
+                    copy(@s, concat(@s, "prueba"));
+                };
+                if (str(#Olc3, @u)) {
+                    ¿k = $t;
+                    ++#Dci47;
+                };
+                break
+            case 3:
+                #Bld5 = ~(#Bc);
+                for (#Dci47 = #Dx; #Dci47 < #DIdDec(#DL[5]); #Dci47 += 1) {
+                    --#Dz;
+                };
+                break
+            case 25:
+                ¡f = ¡LM[1, 0];
+                break
+            default:
+                if (¡ok) {
+                    copy(@d, chr(#Bm));
+                    #DT[0, #Dx, 0] = POW(#Dn, #Dci47) + STRLEN(@nom);
+                    copy(@pb3, @d);
+                } else {
+                    #Bc = ~(xb11);
+                    ++#Dk;
+                };
+                if (((¿EL[1] < 2^3)) || (¡ok)) {
+                    $q = $Val(inc(#BL[1]), str(#Olc3, @u), $r);
+                    Console.log(#XL[#Dk]);
+                    ¿EL[2] = ¿r;
+                } elseif (¡h) {
+                    #Oo = #Oq;
+                } else {
+                    ValP(@SL[#Dw]);
+                    @SM[0, 0] = chr(POW(xb101, 0));
+                };
+        };
+    };
+    return concat(concat(@pb3, @c), @SL[0] + $r);
+};
+def #BCrea($pa3, ¿pf1, $pc1)
+var #Olg, ¿lf, #Dci48;
+    def ¡Gira2(#Bpg4)
+    var @lg2, ¡la2, #Dci49;
+    main(){
+        CLEAR;
+        #Xu = #Xv;
+        Console.read(#Xu);
+        val(#Dx, #Xv, 8);
+        for (¿r : ¿EL) {
+            ++#Dz;
+            TomaP(#XL[1]);
+        };
+        if (¡f) {
+            return !(!(¡la2));
+        };
+        return str(~(10), @c);
+    };
+    def ¡Suma(@pc1, #Opd1)
+    var @lc3, #Dlg2, $lb4, #Ola4, ¿le3, #Dci50;
+    main(){
+        CLEAR;
+        $RL[2] = $m;
+        ¡LM[#Dw, #Dj] = ¡h;
+        for (#Dci50 = #Dci50; #Dci50 < #Dci50; ++#Dci50) {
+            #Bc = xb11;
+        };
+        ++#Dx;
+        return ¡LM[#Dk, 1];
+    };
+main(){
+    val(#Dx, #Dy, 8);
+    ¿lf = STRLEN(@u + 3.25);
+    #Dn = #DFib(65);
+    do {
+        #Op = #OL[2 + 0];
+        $RM[1, 2] = pred($t) * (#Dj << 2);
+    } while (¡LM[1, 0]);
+    TomaP(#Xv);
+    #Xh = inc(#Xu);
+    if (false) {
+        return #Bb;
+    };
+    return #BSuma(SQRTV(1.5, 3));
+};
+
+def #BArma($pc2, #Xpe)
+var @le3, #Olf1, #Dlc4, #Dci51;
+main(){
+    while (((¿r <= 3)) || (str(#XL[2], @d))) {
+        ValP(@s);
+    };
+    --#Dy;
+    #BL[1] = #BSuma(¿g);
+    #DT[0, 1, #Dj] = STRLEN("dato");
+    return #Bb;
+};
+def ValP1($ph1)
+var $le3, #Xlb2, #Dci52;
+    def #BLee1(¿pf2, $pe, #Bpd1)
+    var #Blf5, #Xla3, #Dci53;
+    main(){
+        #Bm = xb1001;
+        #Bm = #BCrea($pe - $t, ¿e, pred(7.5));
+        return ~(xb101);
+    };
+    def ¿Busca(#Opg1)
+    var #Dlh4, #Blc1, $lh5, ¿lg2, #Dci54;
+    main(){
+        switch (@d + 2.5) {
+            case "a":
+                CLEAR;
+                break
+            case "abc":
+                if (!(¡Gira(#XL[1]))) {
+                    #Oq = dec(~(#OL[1]));
+                    @s = concat(@u, chr(xb1001));
+                    #Op = POW(POW(xo7, #DM[2, 0]), #Dn << 2);
+                } elseif (¡Gira(#Xv)) {
+                    --#Dw;
+                    TomaP(~(#XL[2]));
+                } elseif ((((¡h) || (false))) && ((#Dlh4 > $le3))) {
+                    CLEAR;
+                    $q = ~(#Dci54);
+                } elseif (¡Paso(succ(¿g), dec(#Xlb2), #Dci54 >> 1)) {
+                    CLEAR;
+                    #Oo = #OIdOct(#OIdOct(#Oq));
+                } else {
+                    #Oq = inc(POW(#Op, #Dk));
+                    copy(@nom, concat(@u, @d));
+                };
+                ValP(chr(#Oo));
+                break
+        };
+        #Xu = #XIdHex(~(xl1F));
+        #Oq = dec(#OIdOct(#Oq));
+        #Bm = #BSuma(POW(7.5, 2));
+        val(#Dw, #Dlh4, 2);
+        return tan(3^2);
+    };
+main(){
+    Console.read(#Dw);
+    $m += 10.0;
+    switch (@u) {
+        case "x":
+            for (#Dci52 = STRLEN(@SL[2]); #Dci52 > #Dw >> 1; #Dci52 -= 1) {
+                for (#Dci52 = #Dn; #Dci52 > #DL[5]; #Dci52 -= 1) {
+                    #Bm = POW(dec(#Bm), #DV[1] % 2);
+                };
+                for (¡ok : ¡LL) {
+                    #DV[#Dw] = #DM[2, 1];
+                };
+                Console.log(POW(dec(#DV[4]), #DV[5] * 1));
+            };
+            break
+        case "hola":
+            @s = concat(@c, concat(@nom, @c));
+            ¡LM[#Dk, #Dx] = (($RL[1] < (¿EM[0, 1]))) && (!(¡LM[0, 0]));
+            break
+        default:
+            while (str(#Bb, @u)) {
+                if ($IdRea(3.25) != (1 / #Dn)) {
+                    Console.read(¡h);
+                    ArmaP(#BArma($ph1, #Xu), concat(@u, @SL[0]), $m < #Dk);
+                } else {
+                    @c = "z";
+                };
+                for (#Dci52 = dec(4); #Dci52 > #Dx << 1; #Dci52 -= 1) {
+                    Muestra(@Proc1("compilador", @s));
+                };
+            };
+    };
+    @nom = chr(#DM[0, 3]) + 3.25;
+    ArmaP(inc(#Bb), @nom, #Dw > 65);
+    @u = concat(@u + 2.5, concat("prueba", @SL[1]));
+    #Bb = #Bc;
+    if ((!(¡f)) && (!(¡ok))) {
+        Muestra(@d);
+    } else {
+        #Bc = #BL[1];
+        for (#Dci52 = 16; #Dci52 > #DFact(3); #Dci52 -= 1) {
+            switch (concat(@SM[1, 0], @c)) {
+                case "x":
+                    copy(@nom, @c + #Dk);
+                    #DL[#Dy] = #Dci52;
+                    break
+                case "hola":
+                    #Bm = inc(#Bc);
+                    #Bc = #BLee1(¿r, $le3, #Bb);
+                    break
+                case "abc":
+                    #DL[3] = ((#Dx + #DL[4]) * 0) - #Dci52;
+                    break
+                default:
+                    Muestra("z" + @SL[0]);
+            };
+            ¡f = ¡k;
+            $le3 = 3 / inc(#Dy);
+        };
+    };
+    if (¡h) {
+        #Xu = dec(#Xh);
+        do {
+            @d = "compilador" + (#Dci52 % 3);
+            for (#Dci52 = #Dy >> 1; #Dci52 > 100; #Dci52 -= 1) {
+                $le3 = 3;
+            };
+            ¡k = str(¿r, @u);
+        } while (¡h);
+        if (#Di == ($ph1 ^ 2)) {
+            #DT[#Dn, #Dx, #Dx] = STRLEN("x");
+            #Dx = #Dx;
+        } elseif (¡LM[0, 1]) {
+            if (¡Gira(~(#Xu))) {
+                $le3 = $q;
+                ¡h = 3.25 != STRLEN(@SM[0, 0]);
+            } else {
+                ¿k = succ(POW($le3, 10));
+            };
+        };
+    } elseif (¡k) {
+        #Di = 25;
+        for (¡ok : ¡LL) {
+            val(#Op, #Dj, #Dx);
+        };
+    };
+};
+def CreaP(#Xpg2)
+var ¡lc2, $ld2, @lb3, ¿la3, #Xlh7, #Dci55;
+    def $Crea(¡pd1, @pd2)
+    var #Dlf2, ¡lf3, ¿lf1, #Ble3, #Dci56;
+        def @Revisa1(#Bpf1)
+        var ¿ld1, @lf1, #Olh4, $ld3, #Dci57;
+        main(){
+            while ((#Dci56 / 4) < $m) {
+                for (#Bpf1 : #BL) {
+                    copy(@pd2, chr(xo25));
+                };
+                $q = POW(#Dci56 + #Dci56, #DM[2 + 0, 3]);
+                @pd2 = (@d + 65) + #Dci57;
+            };
+            @nom = "z";
+            #Xh = dec(#XL[2]);
+            return @Proc1("x", @u) + ((#DM[0, 1]) / #Dlf2);
+        };
+    main(){
+        #DT[1 + 0, 0, 1] = ~(#DV[#Dn]);
+        for (#Dci56 = 4; #Dci56 > STRLEN(@SL[3]); #Dci56 -= 1) {
+            ValP1(succ($RM[1, 1]));
+            #Bc = #Bm;
+        };
+        ValP(@c);
+        ValP("z");
+        #Dw = #Dx;
+        return pred(25 / #Dn);
+    };
+main(){
+    do {
+        @c = concat("hola", @nom) + @nom;
+        @lb3 = concat(@lb3 + @c, @u);
+        --#Dj;
+    } while (¡k);
+    do {
+        if (¡LL[1]) {
+            val(#Xu, #Oq, #Dx);
+            #Oq = POW(POW(#Oo, 65), #Dci55 - (#DM[2, 1]));
+        } elseif (false) {
+            Console.read(#Bc);
+        } else {
+            do {
+                #Xu = ~(xlFF);
+            } while (¡h);
+            CLEAR;
+        };
+        #Op = #OL[2];
+        #Dj = POW(#Dci55 + #DV[7], 3 << 2);
+    } while (!(#Dw != 7));
+    copy(@d, @lb3 + #Dk);
+    #Xh = #XIdHex(#XL[#Dw]);
+};
+def #XArma(#Dpg)
+var #Xlf4, ¿lf2, $le4, #Dla3, #Dci58;
+    def $Suma1(#Opa2, $pg1, $ph2)
+    var $ld4, #Olg1, #Xlf5, ¿lh3, #Dci59;
+    main(){
+        for (#Dci59 = #Dk * #Dci58; #Dci59 > #DRevisa(xb11, #Dx, ¿r); #Dci59 -= 1) {
+            do {
+                #Bb = #Bc;
+                #Olg1 = #Olg1;
+                #Dj = POW(#Dz % 5, #Dk);
+            } while (!(¡k));
+        };
+        Console.read(#Bb);
+        $r = pred(0 / 2);
+        do {
+            while (POW($RM[0, 0], #Dla3) >= (3 + #DV[5])) {
+                #Xlf4 = #XIdHex(POW(#Xv, #Dci59));
+                @d = @SM[1, 0];
+            };
+            while (¡h) {
+                ++#Dk;
+            };
+            ¡LM[1, 1] = pred($pg1) <= tan(16);
+        } while (((#DM[0, 2]) / (#DM[1, 2])) < 2.5);
+        return succ(#Dx / #Dci58);
+    };
+main(){
+    if (str((¡k) || (¡ok), @d)) {
+        for (#Dy : #DL) {
+            #Bb = #BL[#Dx];
+            for (#Dpg : #DV) {
+                Muestra(concat(@d, @u));
+                @SL[1] = concat(@s, @IdCad(@u));
+            };
+        };
+        while (((#DT[0, 0, 1]) << 1) < succ($r)) {
+            Muestra(concat("x", "dato"));
+            #DT[0, 1, 0] = POW(~(#Dw), inc(7));
+            switch (@c) {
+                case "b":
+                    ¿e *= $q + #Dw;
+                    #Xlf4 = #Xu;
+                    break
+                case "hola":
+                    Console.read(#Dw);
+                    ¿EM[0, 1] = STRLEN("z");
+                    break
+                default:
+                    @u = chr(~(#Op));
+            };
+        };
+    } elseif (str($m, @c)) {
+        for (#Oo : #OL) {
+            while (¡k) {
+                Console.log(#XIdHex(#Xv));
+            };
+        };
+    } elseif (POW(#Dla3, #Dla3) > (3^2 - $RL[0])) {
+        #DV[4] = 4;
+    } else {
+        for (#Dci58 = (#Dk + #Dla3) * 5; #Dci58 < 3 % 5; ++#Dci58) {
+            CreaP(#XL[0]);
+            Muestra(@SM[0, 0]);
+        };
+        for (#Dci58 : #DV) {
+            if (¡IdBoo(¿k < #Dw)) {
+                copy(@nom, concat("dato", @s));
+                copy(@s, @SL[1]);
+            } else {
+                CLEAR;
+            };
+        };
+    };
+    for (#Dk : #DV) {
+        --#Dn;
+        do {
+            Console.read(#Dz);
+        } while (¿Lee(@c, 8, #Bb) < ($q ^ 2));
+    };
+    for (#Dci58 = #DIdDec(#DT[1, 1, 0]); #Dci58 > POW(#Dj, #Dz); --#Dci58) {
+        ¡h = ¡Junta(¡Busca(¡k, ¿r, 65), $r / ¿k, POW(#Oo, 0));
+        ¿EL[1] = $le4;
+    };
+    Console.log(pred($le4) / (#Dz / (#DT[1, 1, 1])));
+    $RL[1] = $IdRea(succ($le4));
+    ¿e /= #DV[6] / (#DT[1, 1, 1]);
+    return #Xlf4;
+};
+def #DProc2($pe1, #Dpc1, #Bpg5)
+var ¡la3, @la3, #Dlb4, #Dci60;
+    def @Mix(#Opf1, ¡pb1)
+    var ¿lg3, #Ola5, ¡lf4, #Dci61;
+    main(){
+        copy(@nom, @IdCad(@SM[1, 1]));
+        for (#Dci61 = inc(25); #Dci61 < 10; #Dci61 += 1) {
+            if (str(((#DT[1, 1, 1]) + 7) * 65, @nom)) {
+                #Bm = dec(#Bm);
+                ¡la3 = ((#DV[3] == 3.25)) || (((¡LL[1]) || (¡la3)));
+            } elseif (#Dy < SQRTV(¿EL[0], #Dn)) {
+                $m = pred($Toma(#Xv));
+                #Xu = ~(#XL[1]);
+            } elseif ((¡f) && (str(#Xh, @nom))) {
+                Muestra(@la3);
+            };
+        };
+        do {
+            #Oq = #Op;
+            while (!(!(¡k))) {
+                #XL[2 + 0] = #XArma(#DIdDec(#Dj));
+                #XL[#Dx] = #Xu;
+                Muestra(@la3);
+            };
+        } while (¡lf4);
+        #DM[#Di, 0 + 0] = inc(inc(#Dz));
+        ¡la3 = ¡ok;
+        return @la3;
+    };
+    def MixP(¿pc1, #Xpa3, #Bpb)
+    var #Olf2, #Bld6, @ld1, ¡lb3, #Xlh8, #Dci62;
+        def ¡Paso1(¡pd2, #Ope1)
+        var ¡ld3, #Ble4, ¿ld2, #Dci63;
+        main(){
+            #Bld6 = POW(xb1001, ~(#Dci60));
+            if ((7 / #DV[9]) > pred(7.5)) {
+                #Dci63 = (#DL[1] << 2) << 2;
+                @d = @la3;
+                do {
+                    --#Dw;
+                } while (sin(1) <= ¿e);
+            } elseif (¡LL[1]) {
+                CLEAR;
+                ¿r = succ(10.0 ^ 2);
+            } elseif (((#Dk + 5) * 7) == (¿ld2 - 0)) {
+                #OL[1] = ~(#Ope1);
+                #Dci62 = #DProc1(#DT[0, 1 + 0, 1], @ld1);
+            } elseif (#DIdDec(#Dci62) <= $IdRea($RM[1, 1])) {
+                for (#Dci63 = inc(#Dpc1); #Dci63 < 4; #Dci63 += 1) {
+                    ¿EM[0, 1] = (POW(16, #Dlb4) + ((#DT[0, 0, 0]) << 2)) * 0;
+                };
+            } else {
+                switch (STRLEN(@u)) {
+                    case 10:
+                        #Bpb = POW(xb1001, #Di);
+                        break
+                    case 3:
+                        #Bc = #BIdBin(~(#Bpg5));
+                        Console.log(POW(dec(#XL[2]), #Dk << 1));
+                        break
+                    case 5:
+                        Console.log(#Op);
+                        ¡lb3 = !(¡LM[#Di, 1]);
+                        break
+                    case 25:
+                        #DV[#Dci62] = #Dlb4;
+                        break
+                    default:
+                        ++#Dx;
+                };
+            };
+            #XL[0] = ~(#Xh);
+            return (#DL[1] << 1) <= $r;
+        };
+        def #BSuma1($pa4)
+        var #Ble5, #Xle1, #Dlb5, #Olh5, #Dci64;
+        main(){
+            for (#Dci64 = 100; #Dci64 > STRLEN("dato"); #Dci64 -= 1) {
+                #XL[2] = POW(POW(#XL[1], #Di), #DV[#Dk]);
+                #BL[0] = #Bpb;
+                Console.log(~(#OIdOct(#Olh5)));
+            };
+            --#Dpc1;
+            return #BArma(3.25 * $r, ~(#Xlh8));
+        };
+    main(){
+        ValP1(succ($q));
+        ¿k = pred(3.25) ^ 2;
+    };
+main(){
+    val(#Xu, #Dz, #Dlb4);
+    switch (#DFib(0)) {
+        case 10:
+            switch (@Proc1(@c, @SL[3])) {
+                case "b":
+                    ValP(@d);
+                    break
+                case "fin":
+                    ¡k = (¡f) && (((¡h) && (¡ok)));
+                    copy(@u, chr(#Xv));
+                    break
+                default:
+                    #OL[2] = dec(POW(#Oq, 0));
+            };
+            $r = 7.5;
+            break
+        case 25:
+            if ((((#DT[0, 1, 0]) != ¿r)) && (¡h)) {
+                ++#Dy;
+                ValP(chr(#Oq));
+                @d = @d;
+            } elseif (~(#Dy) >= (($RM[0, 2]) / ¿r)) {
+                $pe1 -= $RL[0];
+            } elseif (¡f) {
+                --#Dy;
+            } elseif (str(#DM[0, #Dz], @c)) {
+                if ((#Dj % 5) != (¿r * #Dci60)) {
+                    ¿k += $RL[2] ^ 2;
+                    --#Dci60;
+                } else {
+                    val(#Dj, #Oo, #Dpc1);
+                };
+            };
+            #Bb = #BIdBin(#BSuma(¿k));
+            break
+        case 2:
+            #Dpc1 = (#Dn % 5) >> 1;
+            break
+        case 3:
+            @c = @la3;
+            break
+    };
+    #XL[1] = #XArma(inc(#Dci60));
+    for (#Dci60 = #DFib(100); #Dci60 < ~(3); ++#Dci60) {
+        ++#Dci60;
+    };
+    #Op = #Oo;
+    #XL[#Dw] = dec(#XIdHex(#Xu));
+    --#Dx;
+    --#Dk;
+    do {
+        ¡la3 = (¿k - $pe1) != #DV[8];
+    } while (((#Dw + #Dlb4) * 4) <= 100);
+    return #DFib((#DM[0, 0]) + #Di);
+};
+def ¿Mix(#Ope2, ¡pe2, @pf)
+var ¿le4, #Dld2, $ld5, #Dci65;
+main(){
+    for (#Dci65 = #DL[#Dw]; #Dci65 < 65; #Dci65 += 1) {
+        ¡ok = ((($RM[0, 2]) < ($RM[0, 2]))) && (!(¡LL[1]));
+        val(#Ope2, #Dj, 2);
+        if (!((true) && (¡f))) {
+            ¡LM[0, 0] = !(!(¡f));
+            ValP(@pf);
+        } else {
+            while (!((¡f) && ((¡LM[1, 1])))) {
+                #Oq = #Oq;
+                #Dw = ((((#DM[0, 0]) + #DL[5]) * 10) + (#Dn >> 1)) * 4;
+            };
+            if ((¿g * 2^3) == succ(¿e)) {
+                @nom = @s;
+                ¡k = !(¡IdBoo(¡LM[1, 0]));
+            } elseif (!(2^4 >= $t)) {
+                #Dj = ~(5 << 2);
+                ¡LM[0, #Dn] = (¡pe2) && (¡pe2);
+            } elseif (str(inc(#Bm), @c)) {
+                ¿e = ¿IdExp(¿g);
+            } elseif (¡IdBoo(¿r == ¿EL[1])) {
+                #Oo = POW(dec(#Ope2), dec(#DL[5]));
+                ¿r = #DM[2, 0];
+            };
+        };
+    };
+    copy(@nom, @d);
+    #Ope2 = #Oo;
+    #Xu = #XArma((#Dn + 65) * 1);
+    ValP(@Proc1(@c, @c));
+    return POW(pred(0.5), #DM[2, 0]);
+};
+
+def #OCrea(#Dpe1, $pg2)
+var #Xlf6, @lh2, #Ole1, #Dci66;
+main(){
+    if ((((¡f) || (¡h))) || (!(¡LL[2]))) {
+        if (false) {
+            Console.log($Val(#BSuma(2^4), ¿k < #Dci66, pred($pg2)));
+        } elseif (succ(¿g) != pred($t)) {
+            if (¡ok) {
+                @s = concat(concat(@c, @c), @SL[3]);
+                ++#Di;
+                Console.log(@c);
+            } elseif (¡h) {
+                #Xu = POW(#Xu, #Di >> 1);
+            };
+            $RL[#Dj] = #Dw;
+        } elseif (¡LL[0]) {
+            copy(@u, @d);
+            if (sqr(#Dci66) >= (¿r - (#DT[0, 1, 1]))) {
+                ¿r = #DIdDec((#Dw + 5) * 7);
+                @SL[1] = @lh2;
+                TomaP(POW(#Xu, #DM[2, 3]));
+            } elseif (!((¡f) || (¡k))) {
+                #DT[1, 1, 0] = dec(#DSuma1(#Di, @SL[2], $q));
+                #Ole1 = #Ole1;
+            } elseif (¡Paso(succ(¿g), inc(xl2B), 100 >> 1)) {
+                ¿g = $t;
+                Muestra(@IdCad(@SM[0, 1]));
+            };
+        } elseif (¡f) {
+            for (#Dci66 = 10 >> 1; #Dci66 > #DL[1]; #Dci66 -= 1) {
+                Console.log(#Op);
+            };
+            if ((2.5 * 1) <= $pg2) {
+                #DM[#Dpe1, 2] = #DProc2(1 / #Dk, #Dj, #Bm);
+                #Dx = #Dw;
+            };
+        } else {
+            @u = @c;
+            switch (concat(@nom, @nom)) {
+                case "b":
+                    ++#Dz;
+                    #XL[#Dpe1] = #Xu;
+                    break
+                case "hola":
+                    #Xu = POW(~(xl2B), (#Dk + 65) * 25);
+                    ¡ok = (¡ok) || (((false) && (¡k)));
+                    break
+                case "fin":
+                    ¡h = ¡k;
+                    break
+                default:
+                    #Oq = dec(POW(xo25, 7));
+            };
+        };
+        Muestra(@d + #Dpe1);
+    } else {
+        while ((¡k) || (¡ok)) {
+            ¿g = POW(8 % 5, #Dx << 2);
+            #Xv = #XL[1 + 0];
+            ¿r *= POW(#DT[0, 1, 1], #DV[8]);
+        };
+    };
+    for (#Dci66 = STRLEN(@SM[1, 1]); #Dci66 < #Dw >> 1; #Dci66 += 1) {
+        switch ("x" + 5) {
+            case "abc":
+                Console.log(pred($r) <= ((0 + (#DT[0, 1, 0])) * 3));
+                break
+            case "fin":
+                #Xv = #Xh;
+                break
+            case "a":
+                ValP1(pred($t));
+                break
+            default:
+                switch (inc(0)) {
+                    case 3:
+                        $t += #DIdDec(#Dk);
+                        @SM[1, #Dz] = @c;
+                        break
+                    case 25:
+                        #Dy = ~(16) << 2;
+                        break
+                    case 1:
+                        #OL[2] = #Oo;
+                        break
+                    case 5:
+                        ¡LL[1] = ¡h;
+                        ¿r = 16;
+                        break
+                    default:
+                        ¿g += #Dy / (#DM[1, 1]);
+                };
+                ¡k = !(¡k);
+        };
+        copy(@d, @IdCad(@SM[0, 1]));
+    };
+    Console.log(!(¡Paso(¿r, #Xv, #Dw)));
+    ¿k = (((#Dy + 16) * 0) + POW(#Dci66, #Dx)) * 25;
+    @lh2 = ("abc" + #Dx) + (#Di >> 1);
+    ArmaP(#BSuma(¿g), @SL[#Dj], ¡f);
+    for (#Dci66 = (#Dw + 5) * 3; #Dci66 > 1 % 5; #Dci66 -= 1) {
+        ¿r = sqr(#DL[0]);
+        if (¡Paso(3^2, POW(#XL[2], #DV[2]), STRLEN("x"))) {
+            --#Dy;
+        };
+        --#Dz;
+    };
+    for ($m : $RL) {
+        ¿g = 7 << 1;
+    };
+    ¡h = ~(#Dk) == ($r - 4);
+    return xo25;
+};
+def ¿Busca1(#Xph2, #Xpg3)
+var ¿lc4, ¡le1, #Blc2, #Dci67;
+main(){
+    @d = @SM[0, 1];
+    switch (~(0)) {
+        case 1:
+            if (STRLEN(@u) >= ¿r) {
+                while (¡LL[#Di]) {
+                    ++#Dy;
+                    ¿EM[#Di, 1] = pred(succ($r));
+                    @SM[1, 0] = "x" + concat(@nom, @c);
+                };
+            } elseif (¡le1) {
+                Console.log(succ($m) * $IdRea(3.25));
+                switch (1) {
+                    case 25:
+                        @c = chr(POW(#Op, #Dn));
+                        break
+                    case 1:
+                        #BL[1] = ~(POW(#Bb, #Dw));
+                        break
+                    default:
+                        Console.read(¡ok);
+                };
+            } elseif (¡Gira(~(#Xpg3))) {
+                #Oq = xo3;
+            };
+            while (dec(#Di) == succ(1.5)) {
+                for (#Dci67 = 16 % 2; #Dci67 > ~(#Dx); #Dci67 -= 1) {
+                    Console.log(succ($q) < (2^2 + $RL[2]));
+                };
+                ¿EL[0] = $t;
+                $r += $r;
+            };
+            break
+        case 10:
+            ¿g += 0 % 3;
+            CreaP(#XIdHex(#Xu));
+            break
+        default:
+            if (!(¡IdBoo(¡LM[0, 1]))) {
+                switch (#Dj << 1) {
+                    case 4:
+                        ¡h = !((¡LL[2]) || (¡LL[0]));
+                        Console.read(#Dci67);
+                        break
+                    case 5:
+                        ¿EL[2] = #DFib(#Dy);
+                        #Bc = #Bc;
+                        break
+                    case 2:
+                        #Dci67 = POW(#Dj, #Dn) >> 1;
+                        Console.read(#Xv);
+                        break
+                    case 10:
+                        ¿k += $Toma(#Xpg3);
+                        #Dz = ~(2);
+                        break
+                    default:
+                        Console.log(POW(~(#Oo), #Dj));
+                };
+                #Oq = dec(inc(#Oo));
+            } elseif (¡k) {
+                for (#Dci67 = STRLEN("prueba"); #Dci67 < #DIdDec(#Dk); #Dci67 += 1) {
+                    #Dk = #DL[0];
+                    CLEAR;
+                };
+            } elseif (¡Busca(str(xo7, @d), ¿EL[2] * 3, dec(#DM[1, 3]))) {
+                #OL[2] = #OIdOct(POW(#Op, #DL[3]));
+                $r = succ($m) ^ 2;
+            };
+            @nom = @s;
+    };
+    TomaP(inc(#Xu));
+    #Op = ~(xo25);
+    if (tan(¿lc4) == succ($t)) {
+        #Xu = ~(dec(#Xu));
+        #Xh = #Xph2;
+    };
+    Console.read(@s);
+    while (¡le1) {
+        for ($m : $RL) {
+            $m -= 2.5;
+        };
+        #DM[2, 1] = (#Dx << 2) << 2;
+    };
+    return ¿r;
+};
+def TomaP1(¿pc2)
+var ¡lh1, #Olc4, #Dci68;
+main(){
+    Console.read(¡h);
+    @u = concat(@d, @d + $r);
+    #Xv = ~(#Xv);
+    if (($r ^ 2) > STRLEN(@c)) {
+        for (#Dci68 = ~(65); #Dci68 < #DL[1]; #Dci68 += 1) {
+            ++#Dci68;
+            for ($m : $RL) {
+                #BL[1] = ~(#Bm);
+                ¿pc2 = (#DM[1, #Di]) >> 1;
+            };
+        };
+    };
+    $m = #DT[#Dz, 0 + 0, 1];
+    val(#Dn, #Dk, 10);
+    ++#Dz;
+};
+def #DMide(¡ph2)
+var #Xld3, #Ble6, #Dci69;
+main(){
+    @nom = @SM[#Di, 1];
+    val(#Dx, #Xv, #Dci69);
+    if (¡ok) {
+        #Ble6 = ~(#Bm);
+        switch (8 * #Di) {
+            case 10:
+                #Bc = #BCrea($Val(xb1, ¡k, $RM[1, 1]), succ(2^2), pred($t));
+                ++#Dz;
+                break
+            case 4:
+                if ($m <= ((#DL[5] + (#DM[0, 0])) * 8)) {
+                    #Di = inc(100 >> 1);
+                    $m *= inc(#DV[5]);
+                } elseif (!(¿g >= 3^2)) {
+                    ++#Di;
+                    ++#Dw;
+                } elseif (str(2^2, @c)) {
+                    TomaP1(SQRT(#Dn));
+                } else {
+                    #DV[3] = 4;
+                };
+                ¡h = ¡Busca(¡h, 3^2, STRLEN(@d));
+                break
+        };
+    } elseif (¡f) {
+        #OL[0] = #Oo;
+        copy(@d, @SM[1, #Dz]);
+    } else {
+        ¿EM[#Dw, 0] = dec(16) % 5;
+        ¡ph2 = (¡Gira(#XL[0])) || (¡f);
+    };
+    $r = succ(pred($m));
+    if (¡f) {
+        return STRLEN(@u) >> 1;
+    };
+    return STRLEN(@u);
+};
+def $Gira1(#Opb, #Bpg6, #Xpb5)
+var #Blf6, ¡lh2, ¿le5, #Dla4, #Dci70;
+    def ArmaP1(#Opg2, $pd, @ph3)
+    var #Ole2, #Xlb3, #Dci71;
+    main(){
+        switch (STRLEN(@s)) {
+            case 1:
+                Console.read(#Dci70);
+                val(#Xh, #Xlb3, 16);
+                break
+            case 3:
+                for (#Dci71 = ~(#Dk); #Dci71 > (#DT[0, 0, 1]) >> 1; #Dci71 -= 1) {
+                    #Bpg6 = ~(#Bpg6);
+                    --#Dn;
+                };
+                Console.log(SQRT(¿EL[2]));
+                break
+            case 25:
+                ArmaP(POW(#Bb, #DV[4]), @ph3, true);
+                #Bb = inc(#Bc);
+                break
+            case 10:
+                while (¡Gira(~(#Xh))) {
+                    ¿EL[1 + 0] = #Dx;
+                    Console.log(#Op);
+                    ArmaP(dec(xb1001), @ph3 + (@SM[0, 1]), 2^4 >= $r);
+                };
+                #Oo = ~(#OIdOct(#Op));
+                break
+            default:
+                ¡lh2 = ¡k;
+                --#Dx;
+        };
+        do {
+            do {
+                ¡k = sqr(4) < (100 << 1);
+            } while (false);
+            #Opg2 = #Oq;
+        } while (¡k);
+        ¡h = ¡LL[#Dk];
+    };
+    def ¿Proc2($pa5)
+    var #Blf7, #Dla5, #Dci72;
+        def @Gira1(@pg3, #Oph, #Dpf3)
+        var #Ola6, ¡lf5, @lh3, $lg1, #Dci73;
+        main(){
+            ValP(chr(#Dla5));
+            if (($pa5 / $pa5) < tan($r)) {
+                ValP(@u + @nom);
+            } elseif (sqr($pa5) != #Dk) {
+                if (str(#Opb, @u)) {
+                    #Oo = #OIdOct(inc(#Oph));
+                    #Xu = inc(#Xpb5);
+                } elseif (true) {
+                    #Oph = #Oph;
+                } elseif (!(¡lf5)) {
+                    #Bc = #Bc;
+                    val(#Oq, #Di, #Dpf3);
+                };
+                if (str(true, @lh3)) {
+                    ¡LM[1, 0] = (¡h) && (($r < ¿le5));
+                    #DM[1, #Dy] = #Dla4;
+                    $pa5 = ((10 + 8) * 3) / #Dx;
+                } elseif ((¡ok) && (¡lh2)) {
+                    --#Dj;
+                } elseif (dec(#Dci70) != 1) {
+                    @SM[1, 0] = @Proc1(concat("compilador", @SL[1]), @IdCad(@u));
+                    @pg3 = @IdCad(concat("dato", @SL[2]));
+                } else {
+                    #Oph = #Oq;
+                    ¡h = ¡Busca((¡lf5) || ((¡LM[0, 0])), pred(¿k), (#Dn + #Dy) * 25);
+                };
+            } else {
+                ¡lh2 = (($q <= $RL[1])) && (str(true, @nom));
+            };
+            copy(@s, concat(@pg3, @u));
+            return @nom;
+        };
+    main(){
+        #DM[#Dla5, 1] = inc(16) << 2;
+        for (#Dci72 = inc(100); #Dci72 > #Dk; #Dci72 -= 1) {
+            do {
+                #BL[0] = inc(#Bc);
+                copy(@nom, (@SM[1, 0]) + #Dci72);
+            } while (¡LL[0]);
+            #Xpb5 = #Xpb5;
+            if (!(!(¡h))) {
+                #XL[0] = xl1F;
+                #Oo = POW(#OL[2], 65 % 5);
+                ¡h = ¡Gira(#XArma(#Dx));
+            } elseif (¡f) {
+                ¿k = succ(sqr(10));
+            } elseif ((#Dk / 16) > #Dz) {
+                #Dci72 = (#DV[0] + #Dy) << 1;
+                ¡lh2 = !($pa5 != ¿le5);
+            } else {
+                ++#Dci70;
+                @SL[3 + 0] = chr(dec(#Oo));
+            };
+        };
+        @SM[0, #Dx] = concat(@SL[1] + @u, concat(@nom, @SL[0]));
+        copy(@nom, @u);
+        @s = "hola";
+        return 2^2 * SQRTV($pa5, 5);
+    };
+main(){
+    @c = "dato";
+    ¡LM[1, 0] = ¿Mide(25) != #Dk;
+    switch (#Dy * (#DM[0, 2])) {
+        case 2:
+            #DT[0, 0 + 0, 1] = ~(16 >> 1);
+            ¿EM[0, 1 + 0] = #DIdDec((#Di + #Dk) * 7);
+            break
+        case 5:
+            Console.read(#Opb);
+            break
+    };
+    ¿g += pred(¿le5);
+    $t = ($RM[1 + 0, 0]) ^ 2;
+    switch (#Dw) {
+        case 5:
+            @SL[0] = @d;
+            break
+        case 2:
+            for (#Dci70 = 65; #Dci70 > #Dz >> 1; #Dci70 -= 1) {
+                for (¡k : ¡LL) {
+                    $m = #DMide(true) >> 1;
+                };
+            };
+            #OL[1 + 0] = #Oo;
+            break
+        case 25:
+            for (#Dci70 : #DL) {
+                for (#Bpg6 : #BL) {
+                    ++#Di;
+                };
+                $t = succ($t);
+            };
+            break
+    };
+    if (succ($q) == $Val(#Bm, ¡ok, $q)) {
+        for (#Xu : #XL) {
+            val(#Op, #Xv, #Dla4);
+        };
+        @SM[0, 0] = @s + @c;
+        #Xh = #Xh;
+    } else {
+        while (str(#Opb, @u)) {
+            ValP("dato");
+        };
+    };
+    #Opb = #Oo;
+    $m *= ~(#Dk);
+    return dec(16) / (#DM[#Dci70, #Dy]);
+};
+def #XCalc(#Xpf2, #Xpg4, ¿pb2)
+var $la4, ¡le2, @lh4, #Dle1, #Dci74;
+    def LeeP(¿pe2, @pc2, @pf1)
+    var @lh5, ¿lg4, #Xlb4, $la5, #Dci75;
+    main(){
+        #Oq = ~(#Oq);
+        #Xpf2 = #Xlb4;
+    };
+main(){
+    #BL[#Dk] = ~(#Bm);
+    #Dk -= #Dz;
+    #Xv = xl2B;
+    if (str(#BCrea($t, 2^3, $q), @s)) {
+        copy(@nom, @c);
+        --#Dci74;
+        for (#Op : #OL) {
+            for (#Dci74 = (#DT[0, 1, 0]) << 1; #Dci74 > dec(25); #Dci74 -= 1) {
+                #Bm = #BIdBin(#Bb);
+                ¡LL[2 + 0] = (3 << 2) < $Val(#Bm, ¡LM[0, 1], $la4);
+            };
+            switch (@SM[#Di, #Dj]) {
+                case "x":
+                    $r = 0.5;
+                    break
+                case "fin":
+                    ArmaP(#BArma($r, #Xv), @nom + @lh4, ¡LM[1, 1]);
+                    break
+                default:
+                    ¡le2 = false;
+            };
+        };
+    } else {
+        @u = concat(@u + $r, @SM[0, 1]);
+        #DT[1, 0 + 0, 1] = POW(#Di, inc(5));
+    };
+    ++#Dle1;
+    ¿EM[0, #Dy] = ($m ^ 2) / pred($r);
+    return #XL[1];
+};
+
+def @Toma(#Opg3, ¡pa2, #Opc4)
+var ¿le6, ¡lh3, $lg2, #Dci76;
+    def ¡Busca1(¿pg1, #Opc5)
+    var @le4, ¿ld3, #Xlg5, #Blf8, #Olh6, #Dci77;
+    main(){
+        if (¡lh3) {
+            for (#Dci77 = #DL[0] + 8; #Dci77 < 8 >> 1; #Dci77 += 1) {
+                @u = @d;
+                val(#Dk, #Olh6, 10);
+                ¿g += 2^4 + #Dz;
+            };
+            CreaP(#XL[1]);
+        } elseif (true) {
+            ++#Dz;
+        };
+        $RL[2] = #DMide(¡k);
+        ¿k /= 0;
+        if (POW(5, #Dci77) > sqr($t)) {
+            return !(¡k);
+        };
+        return SQRTV(¿r, #Dk) == ($RL[0 + 0]);
+    };
+    def $Filtra(#Dpb2, #Xpf3, @pe2)
+    var #Old1, #Dlb6, ¿lc5, #Dci78;
+        def $Revisa(@pe3)
+        var #Blf9, #Ola7, #Dlf3, #Dci79;
+            def ¿Arma1($pg3, #Opd2)
+            var #Olh7, #Bld7, #Dci80;
+            main(){
+                ¡lh3 = ¡h;
+                #Dn = POW(dec(#DM[1, 0]), inc(5));
+                #Oo = #Opd2;
+                #Blf9 = #BArma(#Dn / #DL[3], POW(#Xpf3, #Dz));
+                #Dx -= #DProc1(3, @nom);
+                return SQRTV($pg3, #Dw >> 1);
+            };
+        main(){
+            for (#Dci79 = (1 + (#DM[1, 1])) * 100; #Dci79 < POW(#Dpb2, #Dw); ++#Dci79) {
+                switch (#Dci78 % 3) {
+                    case 2:
+                        #Xu = #Xv;
+                        $q -= $t;
+                        break
+                    case 3:
+                        #Dlb6 += #DL[2 + 0];
+                        ¿le6 = ($q * (#DT[1, 0, 1])) / 10.0;
+                        break
+                    case 4:
+                        val(#Dw, #Dn, #Dci79);
+                        break
+                    default:
+                        CLEAR;
+                };
+            };
+            if (¿Lee("z", #Dn, #BL[1]) != $lg2) {
+                #BL[0] = inc(xb101);
+            } elseif (!(2^3 <= 25)) {
+                $r = (#Dci79 / 7) + #Dw;
+                ¿lc5 = ¿le6;
+            };
+            ValP1(succ($m));
+            return succ($lg2 ^ 2);
+        };
+        def @Mide(¡pe3, ¿pd1)
+        var @lc4, ¿lg5, #Bld8, #Dci81;
+        main(){
+            if (¡pe3) {
+                for (#Dci81 : #DL) {
+                    Muestra(@d + $lg2);
+                };
+                #Di = #DFact(5 + 16);
+                #Oq = #OL[2];
+            } else {
+                while (!(¡IdBoo(¡h))) {
+                    CreaP(~(#Xh));
+                    Console.log(POW(#OL[1], (#DV[4] + (#DT[0, 0, 1])) * 7));
+                };
+                Console.log(#Opc4);
+            };
+            ¡pe3 = ¡Junta(¡LM[0, 1 + 0], tan(2), POW(#Opc4, 1));
+            Console.log($m);
+            return (@u + "compilador") + #DL[1];
+        };
+    main(){
+        #Bb = ~(~(#BL[2]));
+        ¿r -= $IdRea($t);
+        return $Revisa(chr(#Di));
+    };
+main(){
+    ++#Di;
+    if (¡Busca(str(true, @s), ¿e, #Dw % 5)) {
+        Console.log(POW(~(#Xh), #Dci76));
+        #Dy = (STRLEN("prueba") + inc(4)) * 4;
+        for (#Dci76 = (#Dci76 + 5) * 2; #Dci76 < #Di - #Dz; #Dci76 += 1) {
+            ValP1($RL[1]);
+        };
+    } elseif (¡k) {
+        ++#Di;
+    } else {
+        ValP(@u);
+        --#Dk;
+    };
+    for (#Dci76 = dec(#Dz); #Dci76 > dec(#Dj); #Dci76 -= 1) {
+        switch (@Proc1(@u, @s)) {
+            case "b":
+                for (#Dci76 = POW(#Dx, 0); #Dci76 < dec(#DT[0, 1, 1]); #Dci76 += 1) {
+                    --#Dy;
+                    #BL[#Dj] = #Bm;
+                };
+                break
+            case "abc":
+                #XL[#Dy] = POW(dec(#XL[1]), 3 << 2);
+                while (str(POW(#Bc, #Di), @u)) {
+                    Console.read(#Xh);
+                    #Oq = xo3;
+                    #Oq = #Oo;
+                };
+                break
+            case "hola":
+                for (#Dci76 = ~(7); #Dci76 < 8 >> 1; #Dci76 += 1) {
+                    Console.log(STRLEN(concat(@nom, @s)));
+                    TomaP1($q / ¿g);
+                    ++#Dy;
+                };
+                $r -= $Toma(#XL[0]);
+                break
+            default:
+                ¿le6 = POW($m, #Dci76 % 2);
+        };
+        #Bm = #BSuma(pred(2^4));
+    };
+    for (#Dci76 = 25 << 2; #Dci76 < POW(#Dci76, #Di); #Dci76 += 1) {
+        for (#Dci76 = #Dci76 >> 1; #Dci76 < (100 + #DL[2]) * 2; ++#Dci76) {
+            for (#Dci76 = inc(#DV[0]); #Dci76 < 2 << 2; ++#Dci76) {
+                copy(@s, @SL[2 + 0]);
+                ValP1(succ(10.0));
+                #Oq = ~(#Oo);
+            };
+        };
+        --#Dy;
+        for (#Dci76 = (#DM[1, 0]) % 2; #Dci76 > STRLEN(@SM[1, 1]); --#Dci76) {
+            ¡h = ¡Busca(¿le6 > ¿le6, ¿r, 4);
+            if (!(¡Gira(xlFF))) {
+                #Xh = #XL[2];
+                ¿EL[0] = #Dci76;
+                CreaP(dec(#XL[1]));
+            } elseif (#DMide(¡ok) > $Val(#Bc, ¡h, $t)) {
+                CLEAR;
+                #Xu = ~(#Xv);
+            } else {
+                ValP(chr(#Dci76));
+            };
+            @u = @IdCad(concat(@d, @d));
+        };
+    };
+    @SM[0, 1] = "hola";
+    #Xu = #Xh;
+    if (#Dk < ($q ^ 2)) {
+        ¿g = succ(POW(¿k, 2));
+        for (#Xh : #XL) {
+            ¿EL[1] = POW($RL[2], #Dn % 3);
+            switch (65 % 5) {
+                case 10:
+                    #Oo = #OL[0 + 0];
+                    break
+                case 4:
+                    @SM[0, 1] = @d + $t;
+                    ¿EM[1, #Dj] = succ(pred($lg2));
+                    break
+                case 3:
+                    #XL[#Dx] = #XL[1];
+                    break
+                default:
+                    Muestra(concat(@nom, @nom));
+                    ValP1($RL[2] + #Dj);
+            };
+        };
+        do {
+            for (#Dci76 = #Dk % 5; #Dci76 > POW(#DM[1, 2], 65); --#Dci76) {
+                #Dy = POW(dec(#Dk), #DFact(#Dw));
+            };
+            for (#Dci76 = #DProc1(5, @d); #Dci76 < ~(4); #Dci76 += 1) {
+                #DT[0, 0, 0] = (dec(2) + STRLEN("hola")) * 100;
+            };
+        } while (¡Gira(~(#Xh)));
+    } elseif (str(~(#OL[2]), @s)) {
+        Console.read(#Bm);
+    } elseif (succ(¿k) != POW(#Dw, 25)) {
+        copy(@d, concat(@SM[1, 0], @nom));
+    } else {
+        $RL[1 + 0] = succ($IdRea($q));
+        @SL[3] = chr(#Oo);
+    };
+    $RL[1] = #Dci76;
+    ¡ok = false;
+    return @d;
+};
+def ¡Arma(#Dpf4, ¿pf3)
+var ¿le7, #Olb3, @le5, #Blf10, #Dci82;
+main(){
+    ¡k = (#DL[5] << 2) < POW(#Dz, 2);
+    ¿g *= #Dk;
+    for (#Dci82 = POW(#Di, 10); #Dci82 > #Di << 2; --#Dci82) {
+        copy(@le5, @d);
+        if ((¡h) && ((¡LM[0, 0]))) {
+            switch (#Dw + #Dw) {
+                case 5:
+                    #Xu = ~(#Xv);
+                    $q = 2.5;
+                    break
+                case 1:
+                    $m = POW((#DV[1] + #DL[3]) * 2, #Dx >> 1);
+                    break
+                default:
+                    CLEAR;
+            };
+            for ($r : $RL) {
+                $RL[1] = $RM[1, 1];
+                @c = @nom;
+            };
+        } else {
+            ValP(@Toma(#Oo, false, #Oo));
+        };
+        #Dn = POW(#DRevisa(#Bm, 25, ¿EL[1]), #Dx % 3);
+    };
+    ¿e *= $r;
+    if (¡Paso(sqr(#Dw), xl2B, #DV[0])) {
+        switch ((#Dx + 5) * 8) {
+            case 1:
+                #Xu = ~(#XArma(#Dw));
+                break
+            case 4:
+                while (2.5 == $RL[#Dw]) {
+                    ++#Dw;
+                    $q = ($RL[2] - #Di) ^ 2;
+                };
+                ¿k = (3 % 3) % 2;
+                break
+            case 10:
+                copy(@nom, @SM[1, 1]);
+                break
+            case 25:
+                for (#Olb3 : #OL) {
+                    TomaP1(¿g);
+                    $m = inc((#DT[0, 1, 0]) >> 1);
+                };
+                #Oo = #Oq;
+                break
+            default:
+                switch (inc(#Dj)) {
+                    case 2:
+                        $t = $RL[2];
+                        break
+                    case 25:
+                        ¿e += #DV[1] / 0;
+                        break
+                    case 4:
+                        #OL[2] = xo7;
+                        break
+                    default:
+                        @SM[#Dn, 1 + 0] = chr(#XL[0]);
+                };
+        };
+    };
+    #Olb3 = dec(~(#Oo));
+    if (false) {
+        do {
+            ++#Dj;
+            ¿pf3 = STRLEN(@u) << 2;
+        } while (str(¿e, @s));
+        if ((($m <= ¿EL[1])) || ((2^3 != $t))) {
+            Console.log(#Olb3);
+            @u = @le5;
+        } elseif (¡h) {
+            for (#Dci82 = #Dci82; #Dci82 < #Dx * #Dpf4; #Dci82 += 1) {
+                ++#Dz;
+                #Bm = #BIdBin(POW(#BL[2], 4));
+                Console.log(pred(¿IdExp(¿k)));
+            };
+        } else {
+            do {
+                @c = "dato";
+                #Op = ~(POW(#OL[2], #Dn));
+            } while (STRLEN(@SL[2]) != pred(0.5));
+        };
+    } elseif (!(¡LL[1])) {
+        do {
+            #Xh = #XL[#Dx];
+            #Bm = #BArma((#DT[0, 1, 1]) / #Di, #Xh);
+            Console.log(¿e);
+        } while (true);
+        for (#Dpf4 : #DV) {
+            TomaP(inc(xlFF));
+        };
+    } elseif (succ(3^2) < succ($m)) {
+        #Bc = ~(#BL[#Dk]);
+        #Bc = dec(#BL[2]);
+    } elseif (!(¿r >= ¿k)) {
+        #Xh = ~(dec(#Xv));
+        switch (#Di) {
+            case 1:
+                if (¡LL[1]) {
+                    #Oq = ~(xo17);
+                    @c = chr(#Bc);
+                    Console.read(¿r);
+                };
+                break
+            case 4:
+                do {
+                    copy(@s, "abc");
+                } while ((1.5 - 1) < ((5 + #DL[1]) * 2));
+                Console.log(@c);
+                break
+            case 10:
+                Console.log(sin(~(8)));
+                break
+            default:
+                #Olb3 = #OIdOct(#OIdOct(#Oo));
+        };
+    } else {
+        #Dci82 = #DL[#Dpf4];
+    };
+    do {
+        CLEAR;
+    } while ((¿EM[1, 1]) < (0.5 ^ 2));
+    return ¡k;
+};
+def @Mide1(#Dpf5, ¡pb2)
+var ¿ld4, #Xld4, #Olb4, ¡lf6, #Bla, #Dci83;
+    def ¿Filtra(#Dpc2)
+    var $lc, @la4, #Xlb5, #Olc5, #Dci84;
+    main(){
+        if (¿Busca1(#Xu, xl2B) != (¿ld4 + #DV[5])) {
+            #Xv = #XArma(#DL[3] >> 1);
+            #Op = #Oq;
+        } elseif (!(!(¡ok))) {
+            CreaP(#XCalc(#Xld4, #XL[1], ¿r));
+        };
+        ¿ld4 += ¿k;
+        #Xlb5 = #XL[2 + 0];
+        for (#Dci84 = #Dz >> 1; #Dci84 > #Dy >> 1; --#Dci84) {
+            copy(@la4, chr(#BL[1]));
+            #Dj = ~(POW(1, #Dj));
+            Console.log(POW(xl1F, #Dci83 - #Dci84));
+        };
+        #Xlb5 = xl1F;
+        return 3^2;
+    };
+    def MideP(¿pg2, #Bpd2)
+    var #Xlg6, ¿lb2, #Old2, @lh6, #Dci85;
+        def ¿Val(#Bpf2, #Xpc)
+        var $ld6, ¿lb3, #Dci86;
+        main(){
+            ¡LL[1] = (!(¡k)) && (¡Junta(¡k, ¿EL[0], #Old2));
+            for (#Dci83 : #DV) {
+                #Olb4 = #Old2;
+            };
+            $ld6 /= #DV[2] - #Dy;
+            return 2.5 / succ(¿pg2);
+        };
+    main(){
+        ¿pg2 /= #Dw / #Dj;
+        Console.read(#Dk);
+        if (¡lf6) {
+            ++#Di;
+            ¡ok = (¡k) && (false);
+            for (#Dci85 = (#DM[1, 0]) % 3; #Dci85 > POW(1, #Dci85); #Dci85 -= 1) {
+                $RM[#Dn, 1] = succ($m ^ 2);
+            };
+        } elseif (¡Gira(POW(#Xh, #Dw))) {
+            for (#Dci85 = inc(3); #Dci85 > #DL[#Dn]; --#Dci85) {
+                $t += 2;
+                ¿r = succ(65 / #Dpf5);
+                ¿e *= $Val(#BL[0], ¡h, 2.5);
+            };
+        } else {
+            ValP(chr(#Oo));
+        };
+    };
+main(){
+    do {
+        ¿k = POW(¿EL[1] - ¿k, #Dn >> 1);
+        ¿ld4 = $m / ¿Busca1(xl1F, #XL[1]);
+    } while (¡f);
+    Console.read(#Xv);
+    for (#Dci83 = 100 >> 1; #Dci83 > #DFact(#Dz); --#Dci83) {
+        $m = STRLEN("compilador");
+        $RL[0] = POW(#DFib(#Dpf5), POW(#Dy, #Dw));
+        copy(@s, @IdCad(@SL[1]));
+    };
+    #DT[#Dn, #Dpf5, #Dk] = (STRLEN(@s) + (100 << 2)) * 2;
+    CLEAR;
+    return @SM[0, #Dj];
+};
+def #BMide(#Dpc3)
+var #Dle2, ¡ld4, #Dci87;
+main(){
+    ++#Dx;
+    #Xv = POW(#Xu, STRLEN(@SM[1, 0]));
+    ¿EM[0, 0 + 0] = POW(pred($m), STRLEN(@u));
+    #Oo = #Oo;
+    if (#Dy > SQRTV($RL[1], #Dz)) {
+        #Oq = ~(#OIdOct(#OL[1]));
+    } else {
+        ValP1(0.5);
+    };
+    do {
+        #Dz += (65 + #Dx) * 65;
+        --#Dz;
+        ¿r -= $m;
+    } while (¡Gira(inc(#Xu)));
+    if (str(inc(#Xu), @u)) {
+        while (¡LL[0]) {
+            #Dle2 = #DRevisa(#Bb, #Dz, tan(0.5));
+        };
+        --#Di;
+        for (#Dci87 = STRLEN(@nom); #Dci87 < #Dj >> 1; ++#Dci87) {
+            for (#Dci87 = #DV[9] >> 1; #Dci87 > #Dci87 % 2; #Dci87 -= 1) {
+                ¡f = !(¡Junta(true, ¿EL[0], #OL[2]));
+            };
+            ¡LL[0] = !(3^2 < #Dn);
+        };
+    } elseif (¡h) {
+        ValP(concat(@d, "abc"));
+    } elseif (¡k) {
+        ¡LM[#Dk, 0] = ((2 >= ¿EL[2])) || (str(¡ok, @d));
+    } else {
+        #XL[0] = #Xu;
+        do {
+            --#Dn;
+        } while (¡ld4);
+    };
+    @SL[#Dw] = @c + @c;
+    --#Dci87;
+    return #Bb;
+};
+def #OProc(#Xpa4, #Bpc)
+var ¿lb4, ¡lc3, @le6, #Dci88;
+main(){
+    TomaP1(pred(¿EM[1, 0]));
+    if (($q + 1) != pred($t)) {
+        #BL[1 + 0] = ~(#Bc);
+        ¡ok = !(#DV[1] >= ($RM[0, 0]));
+    } else {
+        Muestra(@s + "abc");
+    };
+    #Bm = #Bc;
+    CreaP(#Xu);
+    Console.log(POW(#Bb, #DL[#Di]));
+    ¿k = STRLEN(@IdCad("hola"));
+    return POW(dec(#Oo), 25 >> 1);
+};
+def #DPaso(#Dph1, #Opd3)
+var #Olg2, $lb5, #Dle3, #Xlc3, #Dci89;
+    def ¿Suma(#Opc6, #Dpg1)
+    var #Xlh9, ¿ld5, #Blg2, #Old3, #Dci90;
+    main(){
+        ¿EL[1] = ($RL[2] * $t) ^ 2;
+        ValP(@nom + (#DM[2, 0]));
+        copy(@d, chr(#Op));
+        Muestra(chr(#BL[2]));
+        if (¡k) {
+            for (#Dci90 = #Dz >> 1; #Dci90 < STRLEN("compilador"); ++#Dci90) {
+                $q -= pred($RM[0, 1]);
+                @SL[1] = "abc" + chr(xb1);
+                copy(@c, @d);
+            };
+        } elseif (¡Arma(7 % 5, ¿g)) {
+            $q -= #Dy - #Dj;
+        } elseif (¡LL[1]) {
+            CLEAR;
+        } elseif (¿Mix(#Oq, ¡h, @c) > (7 % 3)) {
+            switch ((#Dz + 0) * 10) {
+                case 25:
+                    Console.log(SQRTV(STRLEN(@s), ~(#Dz)));
+                    #Opc6 = POW(POW(#OL[2], 8), #DRevisa(xb101, #Dw, ¿e));
+                    break
+                case 1:
+                    Muestra(concat(@nom, @SL[0]));
+                    val(#Op, #Dci90, #Dpg1);
+                    break
+                case 2:
+                    CLEAR;
+                    #Xlc3 = #Xlh9;
+                    break
+                case 4:
+                    ¿g = ¿EL[0];
+                    $r *= inc(16);
+                    break
+                default:
+                    ValP1(10.0);
+            };
+            Console.log(POW(#Bc, #Dpg1 << 1));
+        };
+        if (str(POW(¿r, 7), @nom)) {
+            return pred(¿ld5);
+        };
+        return ¿r;
+    };
+main(){
+    while (false) {
+        ++#Dz;
+    };
+    for (#Bm : #BL) {
+        if ($lb5 > (¿r - 7)) {
+            ValP(@s);
+            Console.read(¡h);
+        } else {
+            #Xv = #Xh;
+            ¿e = (¿EL[0] - ($RM[0, 1])) - (2.5 ^ 2);
+        };
+        Console.log(succ(10.0));
+    };
+    #XL[0] = #XArma(~(#Dw));
+    if (¡k) {
+        #Dk = inc((65 + 25) * 25);
+    } elseif (str($Val(#Bc, ¡h, $m), @s)) {
+        val(#Dci89, #Dz, 2);
+        #Bb = ~(#Bm);
+    } elseif (((¿r > ¿e)) && (¡IdBoo(¡h))) {
+        CLEAR;
+        val(#Xu, #Dy, 16);
+    };
+    ¡LL[2] = true;
+    return #Dci89 >> 1;
+};
+
+def $Calc(¿pg3, #Xpf4)
+var #Dla6, #Olh8, #Dci91;
+    def ¡Mix(@pa3)
+    var #Dld3, $ld7, #Dci92;
+    main(){
+        #Dw = dec(STRLEN(@SL[2]));
+        #Bm = #BL[1];
+        return ¡Gira(~(#Xpf4));
+    };
+main(){
+    #XL[2] = #Xh;
+    if (((#Dla6 != 3^2)) || (¡Junta(¡h, ¿EL[0], #Op))) {
+        while (¡Busca(¡Paso(¿pg3, #Xu, #DV[6]), ¿e + ($RM[0, 2]), 1)) {
+            Console.log(str(~(#Dk), @u));
+        };
+    } elseif (!(¡LM[#Dw, 1])) {
+        if (¡f) {
+            ++#Dj;
+        } elseif (¡Busca($q < #Dla6, ¿Busca1(#XL[2], #Xpf4), (#Di + #Dj) * 5)) {
+            copy(@c, @nom);
+            switch (#Dci91 % 2) {
+                case 4:
+                    $r = 10.0;
+                    ValP(@u);
+                    break
+                case 5:
+                    #Xu = dec(POW(xlA, #Di));
+                    break
+                case 25:
+                    #Dz += 7;
+                    break
+                case 1:
+                    @c = @Proc1(chr(#Oo), @nom);
+                    break
+                default:
+                    #Dj = #DSuma1((#DM[1, 3]) << 2, @Mide1(3, false), $RM[1 + 0, #Dci91]);
+                    TomaP1(SQRTV(¿EM[0, 1], 1));
+            };
+        } else {
+            #BL[2 + 0] = xb1;
+            TomaP(#XIdHex(#XL[0]));
+        };
+    } elseif (3.25 <= (#Dj % 3)) {
+        for (#Dci91 = #DRevisa(#Bc, 10, ¿EM[1, 1]); #Dci91 > ~(#DM[0, 0]); #Dci91 -= 1) {
+            #Bm = ~(~(#Bb));
+            if (!(¡f)) {
+                Console.read(#Dj);
+            } elseif (true) {
+                #DV[2 + 0] = 16;
+                ¿r = ~(inc(#Dw));
+            } elseif (¡h) {
+                #XL[0] = #XCalc(POW(#Xu, #Dw), ~(xlFF), $t / $t);
+                ¿EL[2] = ((5 << 2) + inc(#DM[1, 0])) * 25;
+            } elseif ((¿e - ¿k) > ((#DM[0, 0]) - #Dci91)) {
+                copy(@nom, concat(@c, @c));
+            } else {
+                #Xh = #XCalc(#XCalc(#Xpf4, #Xv, ¿g), ~(#Xu), ¿k);
+            };
+        };
+    };
+    #Bb = #Bb;
+    $t = $q;
+    #Olh8 = ~(POW(#Oo, 65));
+    #Xv = #XCalc(#XIdHex(#Xv), ~(#Xu), POW($r, 16));
+    for (#Dci91 = (#Dk + 0) * 8; #Dci91 < (#DV[5] + #Dci91) * 3; ++#Dci91) {
+        #Bb = #Bc;
+        --#Dci91;
+    };
+    #Bm = #BCrea($q, succ(¿pg3), $m + #Dj);
+    copy(@d, @u);
+    return $m;
+};
+def #OLee($pf2, #Oph1)
+var #Xlg7, ¡le3, #Ola8, $le5, ¿la4, #Dci93;
+    def @Filtra(#Xpc1, #Bpa1, #Dpb3)
+    var #Dle4, @le7, #Xlh10, ¡lg4, #Olg3, #Dci94;
+        def #DMide1($ph3)
+        var #Xlg8, #Blh2, ¡le4, #Dci95;
+            def #DCuenta($pg4, ¿pe3, #Bpb1)
+            var $le6, #Olc6, #Dci96;
+            main(){
+                #Xlg8 = POW(#Xlg7, (#Dx + (#DM[1, 0])) * 4);
+                for (#Dci96 = #Di % 2; #Dci96 < (#Dx + #Dn) * 25; ++#Dci96) {
+                    CreaP(#Xh);
+                    if (¡Junta(¡lg4, $q / ¿e, dec(xo7))) {
+                        $q *= (#Dz + #Dle4) * 8;
+                    } elseif ((#Di >> 1) != pred(¿g)) {
+                        ¡LM[0, 1] = ¡lg4;
+                        @le7 = @SM[#Dpb3, 0];
+                    } elseif (¡f) {
+                        ++#Dw;
+                    } elseif (¡h) {
+                        ¡le3 = (!(¡LM[0, 1])) && (((true) || (¡k)));
+                        @SL[1] = @c;
+                    };
+                };
+                ¡LL[0] = ¡h;
+                return (#Di % 3) % 2;
+            };
+        main(){
+            if ((!(true)) || (¡Paso(¿k, #XL[1], 25))) {
+                ¿g = $Calc(POW($RL[2], #DL[0]), #Xu);
+            };
+            @le7 = @Mide1(#Dci95 + #DL[1], ¡LM[0, #Dz]);
+            #Dci95 -= STRLEN("dato");
+            switch (#Dz - 100) {
+                case 2:
+                    ¿r /= succ(2^2);
+                    ¡lg4 = ¡Arma(dec(#DL[2]), ¿g);
+                    break
+                case 1:
+                    #Oo = dec(~(#Op));
+                    break
+                case 10:
+                    #DM[1, #Dw] = #DCuenta(succ($t), $ph3 / $le5, #Bc);
+                    #Oq = #OProc(#Xlh10, POW(#Bpa1, #Dj));
+                    break
+                default:
+                    if ((5 / #Dk) < (((#DT[1, 0, 1]) + #Dci94) * 7)) {
+                        --#Di;
+                    } elseif (true) {
+                        Console.log(dec(#XL[1]));
+                    };
+                    $r = dec(#Dpb3 >> 1);
+            };
+            return (#Dw << 2) % 2;
+        };
+        def ¿Junta1(#Bpe2, ¿pg4)
+        var #Dlg3, $le7, #Dci97;
+        main(){
+            do {
+                $q = succ($Toma(#Xv));
+            } while (!(¿la4 != $q));
+            CLEAR;
+            #Xlg7 = xlA;
+            for (#Dci97 = STRLEN(@c); #Dci97 < POW(#Dj, 65); #Dci97 += 1) {
+                @s = @d;
+                if (str(dec(7), @c)) {
+                    #Oph1 = #OCrea(#Dci94, succ($r));
+                    @u = @SM[1, #Dz];
+                } elseif (¡k) {
+                    ArmaP(inc(#Bb), concat("dato", @u), false);
+                    $RL[0] = POW(#Dx << 2, (3 + #Dci97) * 2);
+                } else {
+                    #Dpb3 = ~(#Dz);
+                };
+                #BL[1] = #BL[0];
+            };
+            ¿e = ¿la4;
+            if (¡h) {
+                return SQRTV(#Dci97, 100);
+            };
+            return ¿k;
+        };
+    main(){
+        for (#Dci94 = #DT[#Dz, 0, 1]; #Dci94 > ~(5); #Dci94 -= 1) {
+            #Bpa1 = POW(~(#Bm), (#Dy + (#DM[1, 0])) * 10);
+            #Bpa1 = xb11;
+        };
+        #Xh = #Xlg7;
+        if (¡lg4) {
+            return concat(chr(#Bc), @c);
+        };
+        return "compilador";
+    };
+main(){
+    if (true) {
+        #Xlg7 = dec(#XCalc(#Xv, xlFF, ¿g));
+        for (#Dci93 = (#Di + #DL[0]) * 5; #Dci93 > #DV[8] >> 1; #Dci93 -= 1) {
+            #Bc = #Bb;
+            for (#Dci93 = 3 % 5; #Dci93 > #Dci93 - 8; #Dci93 -= 1) {
+                #Xu = dec(POW(#Xu, #Dy));
+            };
+        };
+        $RM[0, #Dz] = 16;
+    } elseif (($RM[0 + 0, 2]) < (#Dj + #Dy)) {
+        if (inc(#Dn) <= SQRTV(#DL[5], 10)) {
+            for (#Dci93 = STRLEN(@nom); #Dci93 < #Dy >> 1; #Dci93 += 1) {
+                #Bm = dec(#BSuma(¿e));
+            };
+        } elseif (!(!(true))) {
+            ¡ok = ¡h;
+        } elseif (¡f) {
+            ¡ok = ¡ok;
+            if (false) {
+                ¿r = POW(7 - #Di, ~(16));
+            } elseif (¡IdBoo(!(¡f))) {
+                #Xu = xl1F;
+                $RL[1] = $r;
+            } elseif (¡LM[#Dn, 0]) {
+                --#Dn;
+            } else {
+                ++#Dj;
+                ValP1($m);
+            };
+        } else {
+            Console.read(#Xu);
+            #Bm = #Bm;
+        };
+        #DL[3] = inc(10) % 5;
+    } else {
+        #DT[0, 1 + 0, 0] = 7;
+        for (#Dci93 = 16; #Dci93 > #Dx >> 1; --#Dci93) {
+            for (¡k : ¡LL) {
+                #Bb = ~(#BCrea($RL[2], ¿EM[1, 0], 3.25));
+                #Ola8 = #Oph1;
+            };
+        };
+    };
+    for (#Dci93 = 2 + 16; #Dci93 > 8 >> 1; #Dci93 -= 1) {
+        while (¡Junta(!(¡f), succ(¿k), ~(#OL[0]))) {
+            do {
+                ¿e = #Dy;
+            } while (¡LL[1]);
+            for (#Bc : #BL) {
+                @SL[0] = @s + (#Dz << 1);
+            };
+        };
+    };
+    for (@s : @SL) {
+        switch (POW(#DM[0, 0], #Dj)) {
+            case 10:
+                for (@c : @SL) {
+                    Console.log(#Dx <= tan($r));
+                };
+                break
+            case 2:
+                copy(@nom, @SL[0]);
+                if ((¡IdBoo(¡LL[2])) || (((¡ok) && (¡LL[1])))) {
+                    ValP(@c);
+                    TomaP1(SQRTV(7.5, 0));
+                    ¿k = tan(¿r);
+                } else {
+                    ¡k = ¡Busca(¡h, ¿r + #Dx, #DFib(2));
+                };
+                break
+            case 4:
+                ¡h = ¡k;
+                #Oq = #Oph1;
+                break
+            case 1:
+                for (#Dci93 = #Dw; #Dci93 < #DL[4] * 3; #Dci93 += 1) {
+                    #Oo = #Op;
+                    TomaP(~(#Xh));
+                };
+                @s = @Proc1(chr(#Dn), chr(#Xu));
+                break
+        };
+        $m = 3.25;
+    };
+    if (¡LM[#Dci93, #Dn]) {
+        ++#Dk;
+        CreaP(#Xlg7);
+    } elseif (($t ^ 2) < (¿EL[0] * #DL[1])) {
+        #BL[#Dw] = dec(#Bc);
+        ++#Dy;
+    } elseif (¡h) {
+        for (#Dci93 = POW(#Dk, #Dk); #Dci93 > #DM[#Di, #Dx]; --#Dci93) {
+            for (#Dci93 = 65 >> 1; #Dci93 > (0 + #Dci93) * 1; --#Dci93) {
+                val(#Oq, #Op, 2);
+            };
+            for (#Dci93 = #Dk >> 1; #Dci93 < dec(25); #Dci93 += 1) {
+                Console.log(3^2);
+            };
+        };
+        do {
+            #XL[2] = #Xlg7;
+        } while (¡Gira(xl2B));
+    } else {
+        ¡k = ¡Junta(¡k, tan(¿la4), ~(#OL[1]));
+        ¿EL[0] = #DL[4] - (0 % 3);
+    };
+    TomaP1(sin(¿e));
+    return inc(POW(#Oph1, 0));
+};
+
+// =====================================================================
+// MAIN
+// =====================================================================
+main(){
+    // ---- A. Cada predefinida con varias formas validas de argumento
+    ¿g = SQRT((#DRevisa(#Bb, #DL[0], ¿r) + 5) * 25);
+    ¿k = SQRTV(pred(pred($t)), 100 << 2);
+    #Dn = POW(POW(dec(#Dn), inc(#DM[2, 3])), (#DV[1] + 10) * 1);
+    ¿g = POW($Gira1(#Oo, POW(#Bm, #DL[3]), #Xu), #Dy);
+    #Bm = POW(POW(#BL[0], 10), ~(#Dy));
+    #Oq = POW(inc(#Op), #Dz);
+    #Xv = POW(#Xu, STRLEN(@s));
+    #Dz = STRLEN(@Toma(#OL[1], ¡h, #Op) + $r);
+    @s = concat(@d, concat(@SM[0, 1], @SL[3]));
+    copy(@c, chr(((#DM[0, 3]) + #Dz) * 10));
+    val(#Dk, #Bm, 16);
+    ¡h = str(¿e, @c);
+    ¿e = sqr(#Dj);
+    @d = chr(POW(#OL[#Dj], STRLEN(@SL[1])));
+    $q = pred(7.5);
+    ¿g = pred(¿EL[0]);
+    #Xh = dec(inc(POW(xl2B, #Dk)));
+    CLEAR;
+    ¿k = SQRT(#Dj);
+    ¿r = SQRTV(pred($RM[1, 0]) ^ 2, #Dj);
+    #Di = POW(#DL[5 + 0], #Di);
+    ¿k = POW(((#DT[0, 1, 1]) / 1) ^ 2, #Dk * #Dx);
+    #Bc = POW(#BL[0 + 0], inc(7));
+    #Oo = POW(POW(#Op, #Dx), ~(0));
+    #Xv = POW(xlFF, (25 + #Di) * 3);
+    ¿k = STRLEN("hola");
+    @d = concat(@d, chr(#Dx));
+    copy(@s, @Toma(~(#OL[2]), false, ~(#Op)));
+    val(#Dz, #Xu, 8);
+    ¡ok = str(STRLEN("dato"), @d);
+    ¿g = cos(~(#DL[3]));
+    @nom = chr(POW(#BIdBin(#Bb), ~(#Dy)));
+    $q = succ($Toma(POW(xlFF, 5)));
+    ¿e = pred(¿g);
+    #Xu = dec(~(#Xu));
+    CLEAR;
+    ¿k = SQRT(2^3);
+    ¿g = SQRTV(¿e, #Dk << 2);
+    #Dz = POW((inc(#Dz) + (5 % 2)) * 8, dec(2));
+    ¿k = POW(succ(succ($t)), POW(#Dz, #Dk));
+    #Bb = POW(POW(xb101, #DM[0, 0]), POW(16, 1));
+    #Oq = POW(~(#Op), dec(#Dz));
+    #Xh = POW(POW(#Xu, #Dw), inc(#DL[5]));
+    $m = STRLEN(concat(chr(#DM[0, 2]), @SL[2]));
+    @u = concat(@SM[1 + 0, 0], @SL[1]);
+    copy(@c, concat(@SM[1, 0], "z") + (25 / #Dy));
+    val(#Di, #Xv, 8);
+    ¡f = str((#Dn / 16) != (65 - (#DM[1, 1])), @c);
+    ¿e = sin((#Dx + inc(4)) * 7);
+    @u = chr(#Xh);
+    $q = pred($t);
+    ¿r = succ(¿e);
+    #Op = inc(xo17);
+    CLEAR;
+    ¿r = SQRT(#Di / (10 >> 1));
+    ¿e = SQRTV($Calc(¿r, #Xh) ^ 2, (7 + #Dy) * 0);
+    #Dw = POW(#DFact(inc(#DT[0, 1, 1])), #Dw % 3);
+    ¿g = POW($r, POW(16, 2));
+    #Bb = POW(POW(xb101, 65), #DIdDec(#DL[2]));
+    #Op = POW(inc(#Oq), #Di);
+    #Xu = POW(#Xv, 4 >> 1);
+    #Dy = STRLEN(@nom);
+    @nom = concat("dato", @c);
+    copy(@s, chr(xlA));
+    val(#Dz, #Bc, 16);
+    ¡h = str(~(xl1F), @s);
+    ¿g = tan($t);
+    @d = chr(#Xh);
+    $r = succ($r);
+    ¿r = pred(succ($q) / succ(¿e));
+    #Xv = inc(#XCalc(#XL[2], xl2B, succ(¿EL[1])));
+    CLEAR;
+    ¿g = SQRT(2.5);
+    ¿r = SQRTV((#DL[3 + 0]) * 7, STRLEN(@SM[1, 0]));
+    #Dw = POW((#Dj + ((100 + #Dj) * 2)) * 25, STRLEN(@SM[0, 1]));
+    ¿g = POW(succ($Gira1(#OL[1], #Bm, #Xu)), 5 << 1);
+    #Bc = POW(inc(xb101), #Dk);
+    #Op = POW(#Op, ~(#Dw));
+    #Xv = POW(POW(xlFF, 100), 3 - 0);
+    $m = STRLEN((@c + $q) + 4);
+    @c = concat(@d, @SM[1, 1]);
+    copy(@c, @Proc1(@u, @s) + (#Dz / 1));
+    val(#Dz, #Xh, 10);
+    ¡ok = str(#OCrea(#Dw << 1, pred(1.5)), @d);
+    ¿r = sin(¿Mide(#Dw >> 1));
+    @c = chr(7 % 5);
+    $q = succ($r ^ 2);
+    ¿k = succ(SQRTV($IdRea($q), #Dz >> 1));
+    #Xv = dec(#XCalc(#Xv, POW(#Xv, #DM[1, 2]), pred(¿EL[2])));
+    CLEAR;
+    ¿g = SQRT(succ(¿Mide(8)));
+    ¿g = SQRTV(inc(0) / dec(#DM[0, 0]), #Dw << 1);
+    #Dx = POW(inc(#Dz) - POW(#Dk, #Dz), POW(#Dn, #Di));
+    ¿k = POW($Calc(¿k, inc(xl2B)), #Dk % 5);
+    #Bc = POW(~(#Bb), #DT[0 + 0, 1, 1 + 0]);
+    #Oq = POW(#OProc(xlFF, #Bm), inc(5));
+    #Xh = POW(inc(#Xh), inc(#Dx));
+    #Dw = STRLEN(chr(inc(#Dz)));
+    @s = concat(chr(#Bm), @s);
+    copy(@d, chr(~(xo17)));
+    val(#Dz, #Bb, 2);
+    ¡ok = str(#Xu, @s);
+    ¿k = cos(~(#Dk));
+    @u = chr(#Xu);
+    $q = pred(#DRevisa(#BL[0], #DT[0, 1, 0], ¿k) / (25 * #DV[7]));
+    ¿g = succ($Calc(¿e, #Xu) / ¿k);
+    #Dw = dec(POW(16 - #Dx, (#Dz + 5) * 7));
+    CLEAR;
+
+    // ---- B. Llamada a cada def de primer nivel
+    #Bb = #BIdBin(#BArma($q, #Xv));
+    #Dj = #DIdDec(#Dz);
+    #Op = #OIdOct(dec(#Oq));
+    #Xu = #XIdHex(#Xv);
+    $r = $IdRea($r - #Dk);
+    ¿g = ¿IdExp(¿Mide(#Dk));
+    @u = @IdCad(@IdCad(@s));
+    ¡f = ¡IdBoo((true) || ((¡LM[1, 1])));
+    Muestra(@Proc1(@c, @SM[1, 1]));
+    #Dy = #DFact((#Dn + (#DM[1, 2])) * 25);
+    $m = #DFib((25 + #DV[2]) * 3);
+    $q = $Toma(#Xh);
+    ¡h = ¡Gira(#Xh);
+    $m = $Val(#BL[2 + 0], $r != ¿r, #Dk / #Dk);
+    TomaP(#Xh);
+    ¡ok = ¡Junta(7 <= #Dk, sin($RM[0, 1]), inc(#OL[0]));
+    ArmaP(#BArma($m, #Xv), @SL[#Dk], ¡ok);
+    ¿e = ¿Arma(¿IdExp(¿e), #Dj != 5);
+    #Bb = #BSuma(¿g);
+    ValP(chr(#Op));
+    #Dz = #DRevisa(#Bm, #DL[4] + (#DT[1, 1, 1]), $q / ¿g);
+    ¡h = ¡Paso(¿g * $q, xl2B, ~(#Dn));
+    ¡k = ¡Busca(str(#Dz, @d), 2^2, (#Di + #Dj) * 4);
+    ¿g = ¿Lee(chr(#Dn), ~(3), #BCrea($RL[1], 2^4, $r));
+    ¿e = ¿Mide(3 << 2);
+    ¿k = #DProc1(#DL[3] % 3, chr(#Xu));
+    #Dw = #DSuma1(((#DT[1, 0, 0]) + (#DM[2, 0])) * 65, @c + @s, $RL[0 + 0]);
+    @u = @Proc1(@IdCad(@s), @c);
+    #Bc = #BCrea($Gira1(#Oo, #Bc, #XL[1]), ¿Lee(@c, #DT[0, 0, 0], #Bm), 3.25);
+    #Bc = #BArma($RL[#Dz], #Xu);
+    ValP1($Toma(xl2B));
+    CreaP(~(xl2B));
+    #Xu = #XArma(#Dy >> 1);
+    #Dn = #DProc2(succ($t), POW(#DM[1, 1], 16), #Bc);
+    ¿g = ¿Mix(inc(#Op), $q > ¿r, @nom + @nom);
+    #Op = #OCrea(0, succ($RM[1, 1]));
+    ¿g = ¿Busca1(xl2B, xl2B);
+    TomaP1(SQRT(1));
+    ¿r = #DMide((false) && (true));
+    ¿g = $Gira1(inc(#Oo), #BMide(#Dw), xlA);
+    #Xh = #XCalc(POW(#Xu, #Dz), xlA, POW($m, #DT[1, 1, 1]));
+    @nom = @Toma(POW(#Op, #Dz), ¡Junta(¡ok, 3^2, #Op), #OCrea(#Dy, $q));
+    ¡f = ¡Arma((#Dz + #Dx) * 65, $r / ¿k);
+    @c = @Mide1(POW(#Dz, #Dn), #Dn > ¿g);
+    #Bm = #BMide(dec(#Dz));
+    #Oq = #OProc(#Xh, #Bm);
+    #Dj = #DPaso(#DL[3], #OIdOct(xo3));
+    $r = $Calc(¿g, ~(#XL[2]));
+    #Oo = #OLee($q, POW(#Oq, 10));
+
+    // ---- C. Operadores y asignaciones
+    #Op = #Oq;
+    #Oo = #Op;
+    #Dw = inc(#DMide(¡k));
+    ¡LM[0, 0] = ¡LL[2];
+    #Dn = ((#Dn + 100) * 1) >> 1;
+    ¡LM[0, 1] = (¡Gira(#Xu)) && (¡k);
+    #Bb = #BArma($Toma(#Xh), POW(#Xu, 0));
+    $m = #Dx;
+    ¡k = str(POW(#Oo, #DL[3]), @d);
+    #Bb = #Bb;
+    @SM[1 + 0, 1 + 0] = "prueba";
+    @SM[1, 1] = @d;
+    #Oq = #Op;
+    @nom = @Toma(#OL[2], !(false), #Op);
+    ¿r = dec(~(#Dj));
+    $RL[2] = #Dw;
+    ¡k = (((false) && (¡f))) && (¡h);
+    #Bc = dec(#BIdBin(#BL[2]));
+    $r = dec((7 + 8) * 5);
+    $RL[1] = $IdRea(#Dy / #DL[4]);
+    #Di = STRLEN(@SM[1, 0]);
+    #Xh = #Xv;
+    ¡k = ¡LL[0];
+    #OL[0] = #Oo;
+    #OL[2] = #Oo;
+    #Bm = POW(~(xb101), #DSuma1(#DT[1, 1, 1], "abc", 0.5));
+    @d = @SM[0, 0];
+    #Oo = #OIdOct(~(#Op));
+    @u = @s;
+    #Xu = #Xu;
+    #Xv = inc(xlA);
+    @SM[0 + 0, 1] = @SL[0 + 0];
+    #Dy += 10;
+    $q = (25 + inc(#Dj)) * 8;
+    ¿r = dec(inc(#DL[5]));
+    @SL[3] = @SM[1, #Dx];
+    #Xu = xlA;
+    @s = (@s + $m) + inc(#Di);
+    $q = POW((#Dz + #Dx) * 5, POW(4, 3));
+    ¿EM[#Dz, #Di] = ¿Busca1(~(#XL[2]), xlFF);
+    @nom = @s;
+    ¡ok = ¡ok;
+    $RM[1, 2] = $Toma(inc(#Xv));
+    @d = @s;
+    #XL[0] = ~(#Xv);
+    ¿r -= #Dn % 3;
+    #Dn = #Dk;
+    @c = @c + #Dy;
+    $t = #DFact(10) << 1;
+    #Bc = xb11;
+    $RM[0, 2] = $Val(xb11, ¡f, 25 / #Dx);
+    #XL[0] = #XArma(#Di);
+    #XL[0 + 0] = xl1F;
+    @c = @Proc1("dato", @s) + @s;
+    ¿e /= POW($RL[2], #Dk);
+    @d = "z";
+    @s = chr(#Xh) + 7.5;
+    $RM[0, #Dk] = 65;
+    ¿k -= $r;
+    ¡ok = ¡k;
+
+    // ---- D. Bloques anidados de todas las estructuras
+    while (((#DT[0, 1, 1]) << 1) < (¿g + ¿g)) {
+        ¿EM[1, #Di] = ¿k;
+    };
+    while (($RL[2] / (¿EM[1, 1])) == $Calc(¿r, #Xu)) {
+        copy(@c, @u);
+        TomaP1(¿EL[0]);
+        @SM[#Dz, 0] = "dato";
+    };
+    while (str(!(¡ok), @d)) {
+        if ((#Di / 25) >= 1) {
+            @SL[1] = @Toma(inc(#Oo), ¡Arma(#Dx, ¿k), #Oo);
+            --#Dz;
+        };
+        #DM[#Dy, 2] = #Dn;
+    };
+    switch (chr(#Bc)) {
+        case "fin":
+            switch (@s + @c) {
+                case "hola":
+                    switch (#DL[#Dx]) {
+                        case 2:
+                            ¿EM[1, 1] = 10.0;
+                            #DT[#Di, 1, 1] = POW(#Dx - 16, #Dw + #Dz);
+                            break
+                        case 4:
+                            $q = #Di << 1;
+                            break
+                        case 10:
+                            ¡LM[0 + 0, #Dn] = ¡h;
+                            #Bc = #Bb;
+                            break
+                        case 1:
+                            TomaP1(SQRTV($r, #DT[1, 1, 1]));
+                            val(#Di, #Dw, #Dy);
+                            break
+                        default:
+                            ++#Dz;
+                    };
+                    break
+                case "a":
+                    for (#Dz : #DV) {
+                        Console.read(#Dy);
+                        Console.read(#Dx);
+                    };
+                    break
+                default:
+                    while ($r < succ($m)) {
+                        $r *= $m * (#DT[1, 0, 0]);
+                        CLEAR;
+                        #Bm = #Bm;
+                    };
+            };
+            for (#Di = ~(16); #Di > ~(#Dj); --#Di) {
+                #Op = #OL[2];
+                ¿g = $Val(#BIdBin(#Bm), ¡LL[2], ($RM[0, 2]) ^ 2);
+            };
+            break
+        case "x":
+            #Oo = #OL[1 + 0];
+            --#Dw;
+            break
+        default:
+            if (str(#Bm, @c)) {
+                #Oq = inc(~(#Oq));
+                ¡f = (!(¡h)) && ((¿g > ¿e));
+                do {
+                    ++#Dn;
+                    val(#Bb, #Dk, #Dx);
+                } while (((((¡LM[1, 0])) || (¡ok))) || (str(#Xu, @c)));
+            } elseif (¡ok) {
+                if (($RL[2] / $m) == ¿r) {
+                    CreaP(~(#Xh));
+                } elseif (!(str(xb1001, @nom))) {
+                    Console.read(¿g);
+                    ¿e = succ($RL[1] * $m);
+                } elseif (3 > ¿Mide(#Dj)) {
+                    #Bc = POW(#BCrea($t, ¿g, 3.25), dec(#Dw));
+                    #DT[#Dx, #Dj, #Dy] = 100;
+                } elseif (¿g == pred(¿r)) {
+                    CLEAR;
+                };
+            } elseif ((¡f) || ((65 == 2^4))) {
+                for (#Dj = #Dw; #Dj > POW(1, 4); #Dj -= 1) {
+                    #OL[2] = #OL[0];
+                };
+            };
+    };
+    for (#Xv : #XL) {
+        for (#Di = #Dw; #Di < 8 << 1; #Di += 1) {
+            #Oq = #Op;
+            ValP("compilador");
+        };
+        TomaP1(¿e);
+    };
+    switch (chr(#DM[2, 2])) {
+        case "a":
+            if (((¿EL[0] == ($RM[1, 2]))) && ((¿k <= 4))) {
+                --#Dw;
+                if (str(#Op, @d)) {
+                    ¡LL[1] = ¡f;
+                    #Xh = ~(#Xh);
+                } elseif (!(¿EL[2] > 3)) {
+                    copy(@d, concat(@u, @c));
+                    #Bc = #BMide(2);
+                } else {
+                    #Bm = #Bb;
+                    ++#Dy;
+                };
+                ¡k = (3.25 ^ 2) <= ~(0);
+            } elseif (¡Paso(2^2 * 2^3, #XCalc(#XL[0], #XL[2], ¿r), #DT[#Dz, 1, 1])) {
+                #Xv = ~(xlA);
+                CLEAR;
+            } elseif (¡IdBoo(¿k == ¿r)) {
+                Console.log(true);
+                if (str(~(#OL[0]), @c)) {
+                    #Dy = POW(#Dz % 3, STRLEN(@s));
+                };
+            } elseif (STRLEN(@s) != (#DV[1] * #Dz)) {
+                switch (@c) {
+                    case "a":
+                        ¿EM[1, 0] = 2.5 / POW(2^3, 10);
+                        break
+                    case "abc":
+                        ValP(@Proc1("compilador", @u));
+                        #Bm = #Bm;
+                        break
+                    default:
+                        #Xh = POW(POW(#XL[1], 3), #DL[#Dk]);
+                };
+                for (#Di = 8 % 2; #Di > inc(5); --#Di) {
+                    ¡ok = false;
+                    CreaP(dec(#Xu));
+                };
+            };
+            break
+        case "b":
+            if ((($t > 3.25)) && (!(¡f))) {
+                while (¡Junta((true) || (¡k), SQRTV(65, #Dj), POW(#OL[2], 7))) {
+                    --#Dw;
+                    val(#Oq, #Xh, #Dx);
+                    val(#Bc, #Op, #Dy);
+                };
+                for (#Dk = ~(8); #Dk < (#DT[1, 0, 1]) << 2; #Dk += 1) {
+                    ¡f = (#Dj % 2) != $r;
+                    CreaP(~(#Xh));
+                };
+            };
+            break
+        case "hola":
+            ¿r = #Dj;
+            CreaP(#Xv);
+            break
+        default:
+            #Op = ~(#OCrea(#Dz, $r));
+            #Bm = xb1;
+    };
+    for (#Dn : #DV) {
+        copy(@u, @u);
+    };
+    for (@u : @SL) {
+        #Bc = dec(#BSuma(¿k));
+        ArmaP(#BArma($q, #Xu), concat("abc", @SL[3]), ¡IdBoo(¡h));
+    };
+    switch (@SL[0] + $m) {
+        case "abc":
+            ¡h = !(!(¡f));
+            break
+        case "b":
+            #Xu = xl2B;
+            break
+        case "hola":
+            for (#Dk = dec(#DV[2]); #Dk < #Dx; ++#Dk) {
+                for (#Dj = #Dy; #Dj < STRLEN("hola"); ++#Dj) {
+                    #XL[2] = #Xh;
+                    #Xu = POW(#XL[0], #DM[0, 0]);
+                };
+                ¡LM[1, #Dk] = $m != (($RM[1, 0]) * $q);
+            };
+            break
+        default:
+            Muestra("z");
+    };
+    if (¡k) {
+        TomaP1(sin(2^3));
+        ¿k = $IdRea($r);
+    } else {
+        @c = chr(#Dj % 2);
+        ++#Dz;
+    };
+    while (!(str(false, @s))) {
+        if (¡Junta(str(#Di, @c), 2^4, dec(xo25))) {
+            ¡f = #DV[3] > #Dj;
+        } else {
+            val(#Dw, #Dy, 8);
+            ¡k = (($RL[1] > ¿k)) && (¡Busca(¡k, ¿g, #Dx));
+        };
+        #Bm = #BMide(4);
+    };
+    if (!(¡ok)) {
+        do {
+            --#Dw;
+            #XL[0] = #XIdHex(xl1F);
+        } while (¡f);
+    } elseif ($Calc(¿EL[0], xl1F) < (#Dx % 3)) {
+        ¡k = ¡LM[0, 1];
+    } else {
+        ¡LL[#Dw] = ¡LM[#Dy, 0];
+        for (¿e : ¿EL) {
+            ¿e = $Calc(3^2 - 3^2, ~(#Xu));
+            for (#Dk = inc(#DM[1, 2]); #Dk > POW(100, 8); --#Dk) {
+                #Bb = xb101;
+                ValP("prueba");
+            };
+        };
+    };
+    for (#Dn : #DV) {
+        #Bc = #BL[#Di];
+        $m -= $r * $r;
+    };
+    while (#Dy <= succ($t)) {
+        copy(@u, @nom + 4);
+    };
+    for (#Dk = STRLEN("x"); #Dk < #Dy; #Dk += 1) {
+        for (#Dk = inc(#DM[1, 1]); #Dk > STRLEN(@nom); #Dk -= 1) {
+            switch (~(#DT[1, 0, 0])) {
+                case 10:
+                    #Bm = #BL[1];
+                    #Dz *= #Dx;
+                    break
+                case 5:
+                    Console.log(POW(dec(#Oo), #Dn));
+                    copy(@s, @d);
+                    break
+                default:
+                    ¡h = (8 >> 1) <= ($q - 7);
+                    Console.log(@d);
+            };
+            --#Dz;
+            switch (chr(#Bm)) {
+                case "a":
+                    ¿e = (inc(4) + #Dj) * 10;
+                    #Bc = POW(~(#Bm), inc(#Dk));
+                    break
+                case "hola":
+                    @c = @Toma(#Oq, ¡k, #OProc(#Xv, #BL[1]));
+                    #BL[0 + 0] = inc(#Bm);
+                    break
+                default:
+                    copy(@u, @u + "x");
+                    TomaP1(¿e);
+            };
+        };
+    };
+    for ($r : $RL) {
+        if (true) {
+            #Bc = #BCrea($RL[#Dz], ¿r, 2.5 - $m);
+            if ((true) && (true)) {
+                $m = dec(#DV[9]);
+            } else {
+                #BL[0] = ~(inc(xb1));
+            };
+        } elseif (!(false)) {
+            val(#Dx, #Xv, #Dx);
+        } else {
+            #Dw = #Dw * inc(7);
+        };
+        #Bc = xb101;
+    };
+    for (#Bm : #BL) {
+        ValP(@SM[#Dz, 0]);
+        do {
+            #XL[#Dw] = #XIdHex(#Xh);
+        } while (¡k);
+    };
+    for (¿g : ¿EL) {
+        ++#Dw;
+        ¡h = (¡k) && (¡ok);
+    };
+    switch (#Di) {
+        case 3:
+            ¡k = str(POW(xl2B, #Dw), @u);
+            do {
+                while ((#Dj >> 1) != succ($RM[1, 0])) {
+                    #XL[2] = #Xh;
+                    #Xh = inc(#Xu);
+                    ¡h = ¡Gira(#Xh);
+                };
+                #Dn = POW(#DMide(¡ok), dec(#Dy));
+                while (!(0 >= 100)) {
+                    #Op = #Oo;
+                    @SM[1, 1] = @c;
+                };
+            } while (¡Busca((¡k) || (false), ¿e, STRLEN(@u)));
+            break
+        case 10:
+            ValP1(2.5);
+            break
+        case 4:
+            $q /= #DMide(true);
+            ¿EM[#Dk, 1] = pred(¿k) - #DSuma1(#Dw, @SM[0, 0], $t);
+            break
+        default:
+            Console.log(chr(#Bb) + ($RL[2] ^ 2));
+            $RM[0, 0] = inc(#Dy % 3);
+    };
+    if (¡h) {
+        #Op = #Oq;
+        if ((¡h) || ((#Dx > ¿e))) {
+            #Bm = dec(#Bb);
+        } elseif (inc(#Dj) >= pred($q)) {
+            #Op = #OCrea(#Dk, $Val(#Bc, ¡h, $m));
+        } elseif (¡k) {
+            @u = @nom;
+            ¿r = pred($r * 10);
+        } else {
+            ¿e += 4;
+            for (#Dj = dec(5); #Dj > #Dx; --#Dj) {
+                --#Dx;
+                val(#Bc, #Xv, #Dx);
+                #OL[0] = #OProc(#XIdHex(#XL[1]), dec(#Bm));
+            };
+        };
+        TomaP1(tan(65));
+    } else {
+        while (!(¿k != ¿k)) {
+            ++#Dk;
+            --#Dj;
+            #Bc = POW(#BL[#Dk], #Dk % 2);
+        };
+    };
+    for ($t : $RL) {
+        --#Di;
+    };
+    if (¡ok) {
+        CLEAR;
+        ¿EL[0] = ¿r;
+        TomaP1(¿EL[1 + 0]);
+    };
+    while (#Dz == $t) {
+        for (#Dk = 16 << 1; #Dk < STRLEN("dato"); ++#Dk) {
+            #Xh = dec(POW(#Xu, 7));
+            $RL[0] = ~(#DT[1, 1, 0]) / 16;
+            #Bb = inc(inc(xb1001));
+        };
+        switch ((5 + #Di) * 65) {
+            case 1:
+                Console.log($t);
+                break
+            case 3:
+                for (@u : @SL) {
+                    Console.log((false) && (¡Busca(¡k, ¿g, #DL[5])));
+                    Console.log(¿k);
+                };
+                if (¡k) {
+                    CLEAR;
+                    $t = 10.0;
+                } else {
+                    #Dk = 100;
+                    ++#Dk;
+                };
+                break
+            case 4:
+                copy(@s, "x");
+                ValP1(pred($m));
+                break
+            case 2:
+                if (¿r != 25) {
+                    #Dy = #DProc2(#Dk / #Dj, STRLEN(@SM[0, 0]), xb1001);
+                } elseif (!(¡k)) {
+                    #XL[0] = #XCalc(#XCalc(#Xh, #XL[1], ¿r), #Xv, ¿EM[0, 1]);
+                } elseif (¡LM[0, 0]) {
+                    ¿k = (16 + ((#DT[1, 0, 0]) >> 1)) * 65;
+                } else {
+                    --#Dz;
+                    $RM[1, #Dk] = $m ^ 2;
+                };
+                CLEAR;
+                break
+            default:
+                --#Dn;
+        };
+        if (¡Junta(#Di == $m, SQRTV($m, #Di), #OLee($t, #Op))) {
+            for (#Dj = 10 * (#DM[2, 2]); #Dj > (16 + 16) * 0; #Dj -= 1) {
+                $RL[2] = $Val(~(xb11), $q <= ¿EL[0], succ($q));
+            };
+            if (true) {
+                ¡h = inc(#Dk) >= (1.5 * 0);
+                @c = @d + @Toma(#Op, ¡LM[0, 0], #OL[0]);
+            } elseif ((¿e * #Dj) == ($RL[2] - ($RM[1, 1]))) {
+                Console.read($m);
+                Muestra(@Toma(#Oo, false, #Oo));
+            } else {
+                ArmaP(#Bm, @nom, !(¡ok));
+                TomaP1(¿r * #Dn);
+            };
+        };
+    };
+    for (#Dk = ~(3); #Dk < #Dw; #Dk += 1) {
+        ValP(@Mide1(2, ¡k));
+    };
+    while (¡f) {
+        Console.log(#Bb);
+        ValP1(10.0 + 1);
+        switch (STRLEN(@u)) {
+            case 25:
+                ¿k /= pred(¿e);
+                break
+            case 3:
+                for (#Dk = 1 >> 1; #Dk < dec(10); #Dk += 1) {
+                    #Dn = ~(#Dw % 3);
+                    @SM[1, #Dx] = @SM[0, 1];
+                };
+                @SM[#Dk, 1 + 0] = @Mide1((#Dy + #Dw) * 7, 10.0 > ¿g);
+                break
+            case 2:
+                #Dj = ~(#Dz) >> 1;
+                @s = concat(concat(@s, @d), @SL[2]);
+                break
+            case 1:
+                #Oo = ~(#Oq);
+                ValP1(succ($r));
+                break
+            default:
+                do {
+                    Console.log(@c);
+                    #DT[1, 0, 1] = 8;
+                    #Dw = inc(dec(2));
+                } while (!(true));
+                #Op = #OL[0];
+        };
+    };
+    for (#Di = dec(10); #Di < #DProc1(16, "compilador"); ++#Di) {
+        for (¿g : ¿EL) {
+            #Xu = ~(inc(xl1F));
+            #Bb = #Bb;
+        };
+        copy(@d, @c);
+        ++#Dn;
+    };
+    switch (@s) {
+        case "abc":
+            for (#Dj = #Dy << 1; #Dj < #DL[2] % 2; ++#Dj) {
+                #Oo = ~(POW(#Oo, #DV[1]));
+                ¿EL[1] = succ($RL[0] / $q);
+                #Op = POW(#Oo, #Dy >> 1);
+            };
+            @SM[#Dj, 1] = chr(#Op);
+            break
+        case "b":
+            @c = @Toma(#OCrea(#Dn, $RL[0]), ¡LL[0], #OL[0]);
+            if (str(succ($m), @u)) {
+                #Bc = #Bc;
+                switch (16) {
+                    case 1:
+                        $r = 0.5;
+                        break
+                    case 10:
+                        --#Dn;
+                        Console.log(#DM[1, #Dw]);
+                        break
+                    default:
+                        copy(@s, @d);
+                        ValP(concat(@SM[1, 0], @SL[2]));
+                };
+                --#Dw;
+            };
+            break
+    };
+    for (#Dk = (#DT[0, 1, 1]) - 4; #Dk < #DPaso(#Dw, #Op); #Dk += 1) {
+        #XL[0] = dec(dec(xl1F));
+        while (¡IdBoo(¡f)) {
+            for (#Dk = 16; #Dk > dec(#DV[1]); #Dk -= 1) {
+                --#Di;
+                CLEAR;
+                ¡h = ¡k;
+            };
+            for (#Dy : #DL) {
+                $q = $q * $r;
+            };
+            #Oq = #OCrea(16 + 16, $r + $t);
+        };
+        TomaP(#XArma(#Di));
+    };
+    for (@d : @SL) {
+        #Xv = #XIdHex(inc(#Xv));
+        @SM[1, 1] = concat(@nom, concat(@SL[2], @u));
+    };
+    if (¡Gira(POW(#Xv, #Di))) {
+        #BL[2] = #Bb;
+        do {
+            Console.log(#Xh);
+            @d = concat(chr(#XL[2]), @s);
+        } while (str(!(¡ok), @u));
+        ¿e = POW(#Dz >> 1, POW(#DL[0], 16));
+    } else {
+        #Op = #Oo;
+        @nom = "abc" + 7;
+    };
+    if (true) {
+        @s = @d;
+        Console.read(#Xh);
+        for (#Dk = #Di; #Dk > 7; #Dk -= 1) {
+            #Dn -= STRLEN(@nom);
+            if (¡f) {
+                @c = @d;
+                val(#Dk, #Bm, 8);
+                $r = #Dw;
+            } elseif (¡ok) {
+                $r = #Dj;
+                #Dx = #Dj;
+            } elseif (true) {
+                ¡LL[#Dw] = !(¡Gira(#Xh));
+                ¿r -= SQRTV(¿EL[0], #DL[3]);
+            } elseif (false) {
+                ¿r = ~(#DProc2($m, 0, #Bb));
+                --#Dn;
+            } else {
+                ++#Di;
+            };
+            Muestra(@Mide1(#Di, ¡LL[0]));
+        };
+    };
+    while (¡f) {
+        for (#Dk = STRLEN("dato"); #Dk < #DSuma1(#Dj, @s, $RL[1]); ++#Dk) {
+            for (#Dj = 65; #Dj > #DPaso(#DT[1, 0, 0], #Oq); #Dj -= 1) {
+                copy(@s, @s);
+                #Bb = ~(inc(#Bc));
+            };
+            @SL[0 + 0] = @SL[0] + @IdCad(@c);
+        };
+    };
+    do {
+        if (¡Arma(0, ¿Busca1(#XL[1], #Xv))) {
+            @c = chr(#Dj % 2);
+        } elseif ((str(#Dk, @u)) || (((¡h) || (¡k)))) {
+            ¿r = $Toma(#XL[0]);
+        } elseif (¡f) {
+            TomaP(inc(#Xv));
+        } elseif (¡Paso($t / $m, #Xu, ~(5))) {
+            #Dj = #DProc1(10, "dato") % 3;
+            while (succ(0.5) < ¿k) {
+                #Xh = #Xu;
+                #Dk = #DSuma1(POW(#Dy, #DT[1, 1, 1]), chr(#OL[1]), $r ^ 2);
+                #XL[0] = #Xu;
+            };
+        } else {
+            TomaP(#Xu);
+        };
+        #DV[7] = 5;
+        --#Dz;
+    } while (str(#Op, @nom));
+    for (¡k : ¡LL) {
+        #Dz = #Dx;
+        CreaP(POW(#Xu, #DV[0]));
+    };
+    for (#Bc : #BL) {
+        ¿k = 7;
+    };
+    for (#Xv : #XL) {
+        val(#Xu, #Op, 10);
+        for (¡k : ¡LL) {
+            #OL[1 + 0] = #Oo;
+        };
+    };
+    for (#Di = #Dj >> 1; #Di < 1 * (#DT[0, 1, 0]); ++#Di) {
+        if ((#Dx << 2) <= POW($RM[1, 0], 2)) {
+            ¡LM[1, 0] = false;
+        } elseif (¡k) {
+            @d = chr(dec(#Dn));
+            $RM[0 + 0, 1] = ~(#Dw - #Dk);
+        } elseif (¡ok) {
+            ValP(@u);
+            #Bc = #Bc;
+        } elseif (!(¡Paso(¿r, xlFF, #DL[2]))) {
+            Console.log(~(xb11));
+            while (¡ok) {
+                --#Dn;
+                --#Dz;
+                CreaP(#XIdHex(#Xu));
+            };
+        } else {
+            for (#Dx : #DL) {
+                val(#Op, #Oo, #Dy);
+            };
+            ++#Dx;
+        };
+        #BL[1 + 0] = #Bm;
+    };
+    if (¡LL[0]) {
+        #Oq = ~(inc(xo3));
+        CLEAR;
+        #Oq = #Op;
+    } else {
+        ¿EM[1, 0 + 0] = ($t + 65) / ($q * #Dy);
+        for (#Oq : #OL) {
+            Console.read(#Oo);
+        };
+    };
+    for (#Xh : #XL) {
+        ValP1(succ($t));
+        #Bm = ~(POW(xb1, #Dz));
+    };
+    for (#Dk = 5 % 5; #Dk < #Dy; #Dk += 1) {
+        #Bc = #BL[1];
+        switch (POW(#Dw, #Dx)) {
+            case 25:
+                switch (concat(@u, "hola")) {
+                    case "hola":
+                        --#Dy;
+                        break
+                    case "a":
+                        $q = $IdRea($Calc(3^2, #Xh));
+                        break
+                    case "x":
+                        @nom = @s;
+                        Console.read(¡f);
+                        break
+                    default:
+                        val(#Di, #Xu, 10);
+                        Console.log(dec(#XArma(2)));
+                };
+                break
+            case 10:
+                #Bc = xb1001;
+                while (¡IdBoo(str($q, @s))) {
+                    ¡k = ¡k;
+                    @nom = concat("z", @c) + (65 - 16);
+                    --#Dy;
+                };
+                break
+            default:
+                do {
+                    @nom = @Proc1(@SM[1, 0], @d);
+                    ArmaP(dec(#Bm), chr(#XL[1]), ¿g == $q);
+                } while (true);
+                if (¡LM[0, 0]) {
+                    ¡LM[1, 1] = (str(¡LM[0, 0], @c)) && (str(#Xu, @d));
+                    ¡LL[#Di] = ¡Busca(¡LL[2], ¿r, 2 % 3);
+                    $m /= #Dk % 5;
+                } elseif (¡IdBoo(¡k)) {
+                    copy(@nom, concat("z", @d));
+                } elseif (false) {
+                    #XL[0] = #Xv;
+                    ++#Dw;
+                } elseif (3.25 >= (0 / #Dz)) {
+                    #Bb = #BCrea($Gira1(#OL[0], #Bc, #Xv), SQRTV(¿g, #Dx), (#DT[1, 0, 0]) / 0);
+                    #Op = #Oq;
+                };
+        };
+    };
+}
