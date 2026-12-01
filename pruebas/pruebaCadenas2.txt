@@ -1,0 +1,168 @@
+// =====================================================================
+// PRUEBA DE CADENAS 2: secuencias de escape y casos "tramposos" del lexico
+// =====================================================================
+// Dentro de una cadena, "\" escapa al caracter que sigue (\n \t \\ \" \') y, al final de una linea,
+// hace que la cadena siga en la linea siguiente. Dentro de una cadena cualquier caracter es valido,
+// aunque parezca codigo (comentarios, operadores, palabras reservadas) o no exista en el lenguaje.
+//
+// TODO lo que esta antes de la seccion "ERRORES A PROPOSITO" debe dar 0 errores.
+// Si un compilador no implementa bien los escapes, aqui vera errores LEXICOS (501) o de sintaxis
+// en la parte valida: eso es justo lo que sirve comparar.
+// Las lineas con error llevan al final un comentario con lo esperado.
+// =====================================================================
+var @c, @d, @e, @g, #Dx, #Dy, ¡f, $r;
+var @SL[4], @SM[2,2];
+
+// =====================================================================
+// DEF que reciben y regresan cadenas con escapes
+// =====================================================================
+def @SEnvuelve(@Sa, @Sb)
+main(){
+    return concat("\"", concat(@Sa, concat("\\", concat(@Sb, "\""))));
+};
+
+def @SLinea(@Texto)
+var @Sres;
+main(){
+    @Sres = @Texto + "\n";
+    return @Sres;
+};
+
+def @SRuta(#Dn)
+main(){
+    if (#Dn > 0) {
+        return "C:\\Usuarios\\";
+    };
+    return 'D:\\';
+};
+
+def Muestra(@Msg)
+main(){
+    Console.log("[\t");
+    Console.log(@Msg);
+    Console.log("\t]\n");
+};
+
+// =====================================================================
+// MAIN
+// =====================================================================
+main(){
+    // ---- escapes al inicio, al final y seguidos
+    @c = "\ninicio";
+    @d = "final\n";
+    @e = "\n\n";
+    @g = "\\\\";
+    @c = "\t\"";
+    @d = "\"\"\"";
+    @e = "\\n no es salto: es barra y n";
+    @g = "a\tb\nc\\d\"e\'f";
+
+    // ---- cadenas vacias y cadenas de un solo escape
+    @c = "";
+    @d = '';
+    @e = "\\";
+    @g = '\\';
+    @c = "\"";
+    @d = '\'';
+
+    // ---- comillas mezcladas
+    @c = "\'";
+    @d = '\"';
+    @e = "una ' simple y otra '";
+    @g = 'una " doble y otra "';
+    @c = 'mezcla: \' y " juntas';
+    @d = "mezcla: \" y ' juntas";
+
+    // ---- cosas que parecen codigo dentro de una cadena (NO son codigo)
+    @c = "// no es comentario";
+    @d = "/* tampoco */";
+    @e = "/* ni este abre un comentario";
+    @g = "if while main return var def";
+    @c = "a + b == c; d[0] = {1, 2};";
+    @d = "#Dx $r @c ¡f ¿e";
+    @e = "&& || ! != <= >= += -= ++ --";
+    @g = "Console.log(\"x\");";
+
+    // ---- caracteres que no existen en el lenguaje
+    @c = "acento: á é í ó ú, eñe: ñ Ñ";
+    @d = "raros: ` ~ € ° ^ | ? %";
+    @e = 'tambien con simples: ` ~ €';
+
+    // ---- continuacion de linea: una cadena en 3 lineas y una con comillas simples
+    @c = "primera parte, \
+segunda parte, \
+tercera parte";
+    @d = 'comilla simple que \
+sigue abajo';
+    @e = "continua con escapes \t\
+y \"comillas\" en la siguiente";
+
+    // ---- comentario despues de una cadena con escapes (el comentario SI es comentario)
+    @g = "texto \"con\" escapes";      // aqui empieza un comentario "con comillas"
+    @c = "barra al final \\";           // y otro con \ barra
+
+    // ---- llamadas a def con cadenas con escapes
+    @c = @SEnvuelve("izq\t", "der\n");
+    @d = @SLinea("renglon \"1\"");
+    @e = @SRuta(1);
+    @g = @SEnvuelve(@SLinea("a\\b"), @SRuta(0));
+    Muestra("mensaje con \"comillas\" y \\barra");
+
+    // ---- arreglos de Cadena
+    @SL[0] = "cero\n";
+    @SL[1] = '\'uno\'';
+    @SL[2] = "dos\\";
+    @SL[3] = @SL[0] + "\t" + @SL[1];
+    @SM[0, 0] = "\"00\"";
+    @SM[1, 1] = concat(@SM[0, 0], "\n11");
+    for (@c : @SL) {
+        Console.log(concat(@c, "\n"));
+    };
+
+    // ---- switch de Cadena con cases con escapes
+    switch (@d) {
+        case "\n":
+            #Dx = 1;
+            break
+        case "\"":
+            #Dx = 2;
+            break
+        case '\\':
+            #Dx = 3;
+            break
+        default:
+            #Dx = 0;
+    };
+
+    // ---- concatenacion y predefinidas
+    @c = "a\n" + "b\t" + "c\\" + "d\"";
+    @d = concat(concat("\t", @c), concat('\'', "\n"));
+    @e += "\n+=\t";
+    #Dx = STRLEN("\"\\\n\t");
+    #Dy = STRLEN(@c) + STRLEN('\'');
+    @d = "valor:\t";
+    ¡f = str(#Dx, @d);
+    copy(@g, "copia\\con\"escapes\"");
+    @c = chr(#Dx) + "\n";
+    if (@c == "\n") {
+        Console.log("igual a salto\n");
+    };
+    while (STRLEN(@d) > 100) {
+        @d = "\t";
+    };
+    Console.log("fin de la parte valida:\n\t\"OK\"\\");
+    Console.read(@e);
+
+    // =================================================================
+    // ERRORES A PROPOSITO
+    // =================================================================
+    #Dx = "123\n";                      // SEM2 1020: Cadena (aunque parezca numero) no cabe en Dec
+    ¡f = "true\t";                      // SEM2 1020: Cadena no cabe en Booleano
+    #Dy = STRLEN(#Dx);                  // SEM3 2005: STRLEN recibe un Dec, no una Cadena
+    @c = chr("\n");                     // SEM3 2009: chr recibe una Cadena, no un Dec
+    @d = "a" \ "b";                     // LEXICO 500: la barra fuera de una cadena (y SINTAXIS)
+    // La linea siguiente termina en \" : esa comilla queda escapada, asi que la cadena llega al salto
+    // de linea sin cerrarse -> LEXICO 501. La linea de abajo le da a la asignacion el valor "x".
+    @e = "cierre escapado \"
+    "x";
+}
