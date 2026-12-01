@@ -311,7 +311,7 @@ public class Sintaxis {
     private static final String DESC_1070_INC = "Operador ++ o --: el identificador debe ser entero (#D)";
     private static final String DESC_1070_NOT = "Operador !: el valor debe ser booleano";
     private static final String DESC_1070_NEG = "Operador ~: el valor debe ser decimal, octal, binario o hexadecimal";
-    private static final String DESC_1080 = "FOR INICIALIZACION: el identificador y la expresión deben ser enteros (#D)";
+    private static final String DESC_1080 = "FOR INICIALIZACION: el for debe inicializar un identificador con =";
     private static final String DESC_1081 = "ID COMPARACION: la comparación debe ser lógica";
     private static final String DESC_1082 = "INCREMENTO O DECREMENTO: el identificador debe ser entero (#D)";
     private static final String DESC_1083 = "Manejo de cadenas: si el valor 2 es cadena, el valor 1 debe ser entero (#D)";
@@ -373,6 +373,8 @@ public class Sintaxis {
         Token valor1;
         int linea;
         boolean inicializacionVerificada;
+        // Texto de la inicialización del for (lo que hay entre "for (" y el primer ";").
+        StringBuilder textoInicializacion = new StringBuilder();
         int clave;
         Token arreglo;
         boolean declarado;
@@ -891,8 +893,8 @@ public class Sintaxis {
                 if(enContexto(Contexto.FOR)){
                     Contexto ciclo = pilaContextos.peek();
                     if(!ciclo.inicializacionVerificada){ //CLAVE 1080: la inicialización no fue una asignación
-                        agregarResultado(ciclo.linea, 8, 1080, DESC_1080, false,
-                                tokenAsignado != null ? tokenAsignado.getLexema() : "-", 565, "id");
+                        String inicializacion = ciclo.textoInicializacion.length() > 0 ? ciclo.textoInicializacion.toString() : "-";
+                        agregarResultado(ciclo.linea, 8, 1080, DESC_1080, false, inicializacion, 565, "id");
                     }
                     ciclo.fase = Contexto.FASE_COMPARACION;
                     int condicionFor = ++etiquetasFor;
@@ -1573,6 +1575,8 @@ public class Sintaxis {
             if(contexto.actual != null){
                 contexto.actual.tokens.add(token);
                 contexto.actual.texto.append(token.getLexema());
+            }else if(contexto.tipo == Contexto.FOR && contexto.fase == Contexto.FASE_INICIALIZACION && token.getNumeroToken() != -9){
+                contexto.textoInicializacion.append(token.getLexema());
             }
         }
     }
@@ -1997,12 +2001,17 @@ public class Sintaxis {
     private void emitir(String etiqueta, String accion, String valor1, String valor2, String resultado) {
         ultimaFila = null;
         int[] cuenta = contadoresCI.computeIfAbsent(pilaAmbitos.peek(), k -> new int[24]);
-        // Los métodos (DEF y Main) se cuentan en Cont-CI aunque ya no se genere código por un error.
+        // Los métodos (DEF y Main), y el temporal de retorno TDnombre de cada función, se cuentan en Cont-CI
+        // aunque ya no se genere código por un error.
         boolean metodo = accion.equals("Metodo");
         if(metodo){
             cuenta[23]++;
             if(!valor1.equals("Main")){
                 cuenta[22]++;
+                Funcion funcion = pilaFunciones.isEmpty() ? null : pilaFunciones.peek();
+                if(funcion != null && !funcion.procedimiento && funcion.tipo < 8){
+                    cuenta[funcion.tipo]++;
+                }
             }
         }
         if(hayErroresPrevios || !listaErrores.isEmpty()){
@@ -2026,15 +2035,6 @@ public class Sintaxis {
         else if(ACCIONES_TURNO.contains(accion)) cuenta[14]++;
         else if(accion.equals("JF")) cuenta[15]++;
         else if(accion.equals("JMP") || accion.equals("JT")) cuenta[16]++; // el JT del do-while cuenta como salto
-        else if(metodo){
-            if(!valor1.equals("Main")){
-                // Una función (no un procedimiento) tiene su temporal de retorno TDnombre, de su tipo.
-                Funcion funcion = pilaFunciones.isEmpty() ? null : pilaFunciones.peek();
-                if(funcion != null && !funcion.procedimiento && funcion.tipo < 8){
-                    cuenta[funcion.tipo]++;
-                }
-            }
-        }
     }
 
     /** Nuevo temporal del tipo dado (TDec1, Texp2...), contado en Cont-CI si se está generando código. */

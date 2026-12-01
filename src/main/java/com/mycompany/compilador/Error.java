@@ -75,7 +75,7 @@ public class Error {
                         case 562: descripcion = "El operador ++ o -- solo se puede usar con un identificador entero."; break;
                         case 563: descripcion = "El operador ! solo se puede usar con un valor lógico."; break;
                         case 564: descripcion = "El operador ~ solo se puede usar con un valor decimal, octal, binario o hexadecimal."; break;
-                        case 565: descripcion = "La inicialización del for debe ser entera."; break;
+                        case 565: descripcion = "El for debe inicializar un identificador con =."; break;
                         case 566: descripcion = "La comparación del for debe ser lógica."; break;
                         case 567: descripcion = "El incremento o decremento del for debe ser sobre un identificador entero."; break;
                         case 568: descripcion = "En el for de cadenas, el valor 1 debe ser entero."; break;
