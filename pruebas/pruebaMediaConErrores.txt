@@ -1,0 +1,201 @@
+// =====================================================================
+// PRUEBA MEDIA CON ERRORES (~200 lineas)
+// =====================================================================
+// Sin errores lexicos ni sintacticos: todo lo que salga distinto entre compiladores es de la logica
+// semantica o del codigo intermedio, no de como se recupera cada uno de un error de sintaxis.
+//
+// Cada linea con error lleva al final un comentario con lo esperado: AMBITO, SEM1 (operacion),
+// SEM2 <clave de la regla> o SEM3 <regla de entrada>. Las lineas sin comentario son correctas.
+//
+// La primera parte (def validas e inicio de main... hasta la primera def con errores) genera codigo
+// intermedio completo, asi que tambien se pueden comparar Cuadruplo y Cont-CI.
+// Casos nuevos respecto a las pruebas anteriores: salida de las predefinidas asignada a un tipo
+// incorrecto, ids no declarados que NO deben causar errores de tipos en cascada, llamadas anidadas,
+// asignaciones compuestas con cada operador y funciones usadas antes de declararse.
+// =====================================================================
+var #Dx, #Dy, #Dz, $r, $q, ¿e, @c, @d, ¡f, ¡h;
+var #DL[4], #DM[3,3], ¡LL[2], @SL[2];
+
+// =====================================================================
+// DEF VALIDAS
+// =====================================================================
+def #DDoble(#Dp)
+main(){
+    return #Dp * 2;
+};
+
+def #DSuma(#Da, #Db)
+main(){
+    return #Da + #DDoble(#Db);
+};
+
+def @SEco(@Se)
+main(){
+    return concat(@Se, @Se);
+};
+
+def ¿Externa($Re)
+var ¿Res;
+def #DInterna(#Dz2)
+main(){
+    if (#Dz2 > 1) {
+        return #Dz2 - 1;
+    };
+    return #Dz2;
+};
+main(){
+    ¿Res = SQRT(#DInterna(4)) + $Re;
+    return ¿Res;
+};
+
+def Imprime(@Msg)
+var #Di;
+main(){
+    for (#Di = 0; #Di < STRLEN(@Msg); ++#Di) {
+        Console.log(chr(#Di));
+    };
+};
+
+// =====================================================================
+// DEF CON ERRORES
+// =====================================================================
+def #DUsaAntes(#Du)
+main(){
+    return #DPosterior(#Du);                // AMBITO: #DPosterior todavia no esta declarada
+};
+
+def #DPosterior(#Dv)
+main(){
+    return #Dv + #Dp;                       // AMBITO: #Dp es parametro de #DDoble
+};
+
+def $RAnidada($Ra)
+def @SInterna(#Dw2)
+main(){
+    if (#Dw2 > 0) {
+        return #Dw2;                        // SEM2 1131: return Dec en funcion Cadena (dentro de un if)
+    };
+    return "cero";
+};
+main(){
+    return $Ra * 2;
+};
+
+// =====================================================================
+// MAIN
+// =====================================================================
+main(){
+    // ---- inicio valido: asignaciones compuestas con cada operador y estructuras
+    #Dx = 10;
+    #Dy = 3;
+    $r = 2.5;
+    $q = 1.5;
+    ¿e = SQRT(25);
+    @c = "hola";
+    @d = "mundo";
+    ¡f = true;
+    ¡h = false;
+    #Dx += 2;
+    #Dx -= 1;
+    #Dx *= 3;
+    $r *= 2;
+    $r /= #Dy;
+    ¿e /= $r;
+    @c += "x";
+    for (#Dk = 0; #Dk < 3; ++#Dk) {
+        #DL[#Dk] = #DSuma(#Dk, 1);
+    };
+    while (#Dy > 0) {
+        --#Dy;
+    };
+    do {
+        ¿e = ¿e / 2;
+    } while (¿e > 1);
+    switch (#Dx) {
+        case 1:
+            @d = @SEco("a");
+            break
+        default:
+            ¿e = ¿Externa($q);
+    };
+    Imprime(@c);
+    ¡f = ¡h == ¡f;                          // valido: Booleano == Booleano
+
+    // =================================================================
+    // Salida de predefinidas asignada a un tipo incorrecto
+    // =================================================================
+    $r = POW($r, 2);                        // SEM2 1020: POW de Real da Exp, no cabe en Real
+    @c = str(#Dx, @d);                      // SEM2 1020: str da Booleano, no cabe en Cadena
+    ¡f = STRLEN(@c);                        // SEM2 1020: STRLEN da Dec, no cabe en Booleano
+    #Dx = chr(65);                          // SEM2 1020: chr da Cadena, no cabe en Dec
+    #Dx = SQRT(16);                         // SEM2 1020: SQRT da Exp, no cabe en Dec
+    $r = pred(¿e);                          // SEM2 1020: pred de Exp da Exp, no cabe en Real
+    ¿e = POW($r, 2);                        // valido: POW de Real da Exp
+    #Dx = POW(#Dx, 2);                      // valido: POW de Dec da Dec
+
+    // =================================================================
+    // Ids no declarados: solo el error de ambito, sin errores de tipos en cascada
+    // =================================================================
+    #Dx = #Dno1 + 5;                        // AMBITO: #Dno1 no declarada
+    if (#Dno2 > 3) {                        // AMBITO: #Dno2 no declarada
+        #Dy = 1;
+    };
+    #DL[#Dno3] = 1;                         // AMBITO: #Dno3 no declarada (indice)
+    #Dx = #DDoble(#Dno4);                   // AMBITO: #Dno4 no declarada (argumento)
+    @c = concat(@Sno5, "x");                // AMBITO: @Sno5 no declarada (parametro de predefinida)
+    ¡f = !(¡Lno6);                          // AMBITO: ¡Lno6 no declarada (operador !)
+
+    // =================================================================
+    // Funciones y llamadas
+    // =================================================================
+    #Dx = #DSuma(#DSuma(1), 2);             // SEM2 1150: a la llamada de adentro le falta un parametro
+    #Dx = #DDoble(@SEco("a"));              // SEM2 1160: la salida Cadena de @SEco en parametro Dec
+    #Dx = Imprime("x");                     // SEM2 1020: un procedimiento no regresa valor (void)
+    $r = ¿Externa(2.5);                     // SEM2 1020: la funcion es Exp, no cabe en Real
+    #Dx = #DSuma(#DDoble(1), #DDoble(2));   // valido: llamadas anidadas correctas
+    ¿e = ¿Externa(#Dx);                     // valido: Dec cabe en el parametro Real
+
+    // =================================================================
+    // Asignaciones compuestas con tipos incompatibles
+    // =================================================================
+    ¡f += "a";                              // SEM2 1021: Booleano + Cadena da Cadena, no cabe en Booleano
+    #Dx -= @c;                              // SEM2 1022: Dec - Cadena (tipos incompatibles)
+    #Dx *= $r;                              // SEM2 1022: Dec * Real da Real, no cabe en Dec
+    #Dx /= 2;                               // SEM2 1022: Dec / Dec da Real, no cabe en Dec
+    ¿e *= $r;                               // valido: Exp * Real da Exp
+
+    // =================================================================
+    // Arreglos
+    // =================================================================
+    #Dx = #DM[0, 9] + #DL[1];               // SEM2 1050: 9 fuera de 0..2 (el otro indice es valido)
+    #Dx = #DDoble(#DL[7]);                  // SEM2 1050: 7 fuera de 0..3 (en un argumento)
+    if (#DL[1]) {                           // SEM2 1010: un elemento Dec como condicion
+        #Dy = 1;
+    };
+    if (¡LL[1]) {                           // valido: elemento Booleano como condicion
+        #Dy = 2;
+    };
+    @SL[0] = @SEco(@SL[1]);                 // valido
+
+    // =================================================================
+    // Condiciones con operaciones
+    // =================================================================
+    ¡f = @c >= 2;                           // SEM1 REL: Cadena >= Dec
+    ¡f = ¡h && #Dx;                         // SEM1 LOG: Booleano && Dec
+    while ((#Dx > 1) || (@c)) {             // SEM1 LOG: Booleano || Cadena
+        #Dx = #Dx - 1;
+    };
+
+    // =================================================================
+    // Ambito de las variables del for
+    // =================================================================
+    for (#Da1 = 0; #Da1 < 2; ++#Da1) {
+        for (#Db1 = 0; #Db1 < 2; ++#Db1) {
+            #Dy = #Da1 + #Db1;
+        };
+        for (#Dc1 = 0; #Dc1 < 2; ++#Dc1) {
+            #Dy = #Db1;                     // AMBITO: #Db1 es del for hermano anterior
+        };
+    };
+    #Dy = #Dc1;                             // AMBITO: #Dc1 solo existia dentro de su for
+}
