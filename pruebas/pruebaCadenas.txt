@@ -1,0 +1,63 @@
+// =====================================================================
+// PRUEBA DE CADENAS: el caracter "\" y las secuencias de escape
+// =====================================================================
+// Dentro de una cadena, "\" es valido y escapa al caracter que sigue:
+//   \n  \t  \\  \"  \'   y  "\" al final de la linea para seguir la cadena en la linea siguiente.
+// La primera parte no debe dar ningun error. Al final hay dos errores a proposito, comentados.
+// =====================================================================
+var @c, @d, @e, #Dx, ¡f;
+var @SL[3];
+
+def @Saludo(@Nombre)
+main(){
+    return concat("Hola,\t", concat(@Nombre, "!\n"));
+};
+
+main(){
+    // ---- secuencias de escape basicas
+    @c = "hola\nmundo";
+    @d = "columna1\tcolumna2";
+    @e = "C:\\temp\\archivo.txt";
+    @c = "dijo \"hola\" y se fue";
+    @d = 'it\'s';
+    @e = 'comilla doble " dentro de comillas simples';
+    @c = "comilla simple ' dentro de comillas dobles";
+    @d = "termina en barra \\";
+
+    // ---- cadena larga partida en dos lineas con "\" al final de la linea
+    @e = "esta cadena es muy larga y \
+sigue en la linea siguiente";
+
+    // ---- cadenas con escapes en expresiones, predefinidas y llamadas
+    @c = concat("linea 1\n", "linea 2\n");
+    #Dx = STRLEN("a\tb\tc");
+    @SL[0] = "fila\n";
+    @SL[1] = @Saludo("Carlos\n");
+    Console.log("Resultado:\n");
+    Console.log(concat(@c, "\t<- fin"));
+    @d = @c + "\n" + @e;
+    ¡f = str(#Dx, @d);
+    switch (@c) {
+        case "uno\n":
+            #Dx = 1;
+            break
+        case "dos\t":
+            #Dx = 2;
+            break
+        default:
+            #Dx = 0;
+    };
+    for (#Di = 0; #Di < STRLEN("\n\n\n"); ++#Di) {
+        Console.log("vuelta\n");
+    };
+
+    // =================================================================
+    // ERRORES A PROPOSITO (fuera de una cadena o salto sin "\")
+    // =================================================================
+    #Dx = 5 \ 2;                        // LEXICO: la barra fuera de una cadena no es valida (y SINTAXIS: falta operador)
+    // La linea siguiente abre una cadena y llega al salto de linea sin cerrarla ni poner la barra:
+    // LEXICO 501 (salto de linea dentro de una cadena). Esa cadena se descarta, y la linea de abajo
+    // le da a la asignacion el valor "x" para que no haya ademas un error de sintaxis.
+    @c = "salto sin barra
+    "x";
+}

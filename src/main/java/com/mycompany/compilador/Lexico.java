@@ -269,6 +269,7 @@ public class Lexico {
         int estadoActual = 0, lineaActual = 1;
         StringBuilder lexemaActual = new StringBuilder();
         boolean enComentario = false;
+        boolean escapado = false; // dentro de una cadena, el carácter anterior fue "\"
 
         try (BufferedReader reader = new BufferedReader(new StringReader(texto))) {
             String linea;
@@ -278,7 +279,19 @@ public class Lexico {
                     char caracterActual = actuales.charAt(j);
                     int columna = COLUMNA[caracterActual];
 
-                    if (columna == 0 && esComentario(estadoActual)) {
+                    if (esCadena(estadoActual)) {
+                        if (escapado) {
+                            // Secuencia de escape (\n, \t, \", \\, o "\" al final de la línea): el carácter
+                            // escapado siempre es parte de la cadena, aunque sea una comilla o un salto de línea.
+                            columna = COLUMNA['a'];
+                            escapado = false;
+                        } else if (caracterActual == '\\') {
+                            columna = COLUMNA['a'];
+                            escapado = true;
+                        } else if (columna == 0) {
+                            columna = COLUMNA['a']; // dentro de una cadena se acepta cualquier carácter
+                        }
+                    } else if (columna == 0 && esComentario(estadoActual)) {
                         // Dentro de un comentario se acepta cualquier carácter: se trata como una letra.
                         columna = COLUMNA['a'];
                     }
@@ -329,6 +342,11 @@ public class Lexico {
         if (enComentario) {
             errorLexico(new Error(514, lineaActual, lexemaActual.toString(), TipoError.LÉXICO));
         }
+    }
+
+    // Estados de la matriz dentro de una cadena: 55 = entre comillas dobles, 57 = entre comillas simples.
+    private static boolean esCadena(int estado) {
+        return estado == 55 || estado == 57;
     }
 
     // Estados de la matriz dentro de un comentario: 24 = comentario de línea, 25 y 26 = comentario de bloque.
