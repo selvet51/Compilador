@@ -26,10 +26,11 @@ import javax.swing.text.Element;
  */
 public class NumerosDeLinea extends JComponent {
 
-    private static final Color FONDO = new Color(236, 236, 236);
-    private static final Color TEXTO = new Color(120, 120, 120);
-    private static final Color FONDO_ERROR = new Color(255, 205, 205);
-    private static final Color TEXTO_ERROR = new Color(180, 0, 0);
+    private static final Color FONDO = new Color(37, 38, 42);
+    private static final Color TEXTO = new Color(110, 115, 122);
+    private static final Color FONDO_ERROR = new Color(105, 42, 44);
+    private static final Color TEXTO_ERROR = new Color(255, 140, 140);
+    private static final Color TEXTO_CURSOR = new Color(210, 210, 210);
     private static final int MARGEN = 6;
 
     private final JTextArea editor;
@@ -115,7 +116,7 @@ public class NumerosDeLinea extends JComponent {
             }
             String numero = String.valueOf(i + 1);
             g2.setFont(i == lineaCursor ? negrita : normal);
-            g2.setColor(conError ? TEXTO_ERROR : TEXTO);
+            g2.setColor(conError ? TEXTO_ERROR : (i == lineaCursor ? TEXTO_CURSOR : TEXTO));
             int x = getWidth() - MARGEN - g2.getFontMetrics().stringWidth(numero);
             g2.drawString(numero, x, y + fm.getAscent());
         }

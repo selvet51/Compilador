@@ -49,6 +49,7 @@ import javax.swing.text.JTextComponent;
 import javax.swing.undo.UndoManager;
 import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -68,28 +69,29 @@ import javax.swing.table.DefaultTableModel;
 public class FrameLexico extends JFrame implements ActionListener {
 
     private static final Font FUENTE_TABLA = new Font(Font.SANS_SERIF, Font.PLAIN, 13);
-    private static final Color FILA_PAR = Color.WHITE;
-    private static final Color FILA_IMPAR = new Color(242, 245, 250);
+    // Colores del tema oscuro.
+    private static final Color FILA_PAR = new Color(43, 45, 48);
+    private static final Color FILA_IMPAR = new Color(50, 53, 57);
+    private static final Color FONDO_EDITOR = new Color(30, 31, 34);
+    private static final Color TEXTO_EDITOR = new Color(222, 222, 222);
+    private static final Color TEXTO_TENUE = new Color(140, 144, 150);
     private static final String[] TIPOS_ERROR = {"Léxico", "Sintáxis", "Ámbitos", "Semántica 1", "Semántica 2", "Semántica 3"};
-    /** Cómo se nombra cada tipo de error en el mensaje final (mismo orden que TIPOS_ERROR). */
-    private static final String[] RESUMEN_ERROR = {"en léxico", "de sintáxis", "de ámbito", "de semántica 1",
-        "de semántica 2 (reglas)", "de semántica 3 (funciones)"};
     private static final Border MARGEN_CELDA = BorderFactory.createEmptyBorder(0, 6, 0, 6);
     /** Color de fondo de las filas de errores por tipo: {par, impar}. */
     private static final Map<String, Color[]> COLORES_ERROR = new HashMap<>();
 
     static {
-        colorError("Léxico", new Color(255, 236, 236));
-        colorError("Sintáxis", new Color(255, 244, 226));
-        colorError("Ámbitos", new Color(232, 242, 255));
-        colorError("Semántica 1", new Color(240, 234, 255));
-        colorError("Semántica 2", new Color(230, 246, 234));
-        colorError("Semántica 3", new Color(255, 249, 219));
+        colorError("Léxico", new Color(84, 44, 46));
+        colorError("Sintáxis", new Color(84, 62, 34));
+        colorError("Ámbitos", new Color(36, 56, 86));
+        colorError("Semántica 1", new Color(64, 44, 84));
+        colorError("Semántica 2", new Color(36, 70, 48));
+        colorError("Semántica 3", new Color(80, 72, 32));
     }
 
-    /** Las filas impares un poco más oscuras para que se distingan entre sí. */
+    /** Las filas impares un poco más claras para que se distingan entre sí. */
     private static void colorError(String tipo, Color base) {
-        Color impar = new Color(Math.max(base.getRed() - 12, 0), Math.max(base.getGreen() - 12, 0), Math.max(base.getBlue() - 12, 0));
+        Color impar = new Color(Math.min(base.getRed() + 10, 255), Math.min(base.getGreen() + 10, 255), Math.min(base.getBlue() + 10, 255));
         COLORES_ERROR.put(tipo, new Color[]{base, impar});
     }
 
@@ -123,7 +125,12 @@ public class FrameLexico extends JFrame implements ActionListener {
     JLabel estadoArchivo, estadoCursor, estadoCompilacion;
     // Resaltado de las líneas con error
     final List<Object> marcasError = new ArrayList<>();
-    private static final Color FONDO_LINEA_ERROR = new Color(255, 0, 0, 38);
+    private static final Color FONDO_LINEA_ERROR = new Color(255, 70, 70, 50);
+    /** Color de acento de cada tipo de error en el resumen (mismo orden que TIPOS_ERROR). */
+    private static final Color[] ACENTO_ERROR = {new Color(239, 83, 80), new Color(255, 167, 38), new Color(66, 165, 245),
+        new Color(186, 104, 200), new Color(102, 187, 106), new Color(255, 213, 79)};
+    private static final String[] NOMBRE_SECCION = {"Léxico", "Sintaxis", "Ámbito", "Semántica 1",
+        "Semántica 2 (reglas)", "Semántica 3 (funciones)"};
 
     Lexico analizador;
 
@@ -151,6 +158,10 @@ public class FrameLexico extends JFrame implements ActionListener {
         textArea = new JTextArea();
         textArea.setEditable(true);
         textArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        textArea.setBackground(FONDO_EDITOR);
+        textArea.setForeground(TEXTO_EDITOR);
+        textArea.setCaretColor(Color.WHITE);
+        textArea.setMargin(new java.awt.Insets(2, 6, 2, 6));
         textArea.setTabSize(4);
         textArea.getDocument().addUndoableEditListener(e -> deshacer.addEdit(e.getEdit()));
         textArea.addCaretListener(e -> actualizarCursor());
@@ -606,16 +617,143 @@ public class FrameLexico extends JFrame implements ActionListener {
         return porTipo;
     }
 
-    /** El único mensaje de la compilación: cuántos errores hay en cada sección. */
+    /**
+     * El único mensaje de la compilación: un diálogo con el total grande y, debajo, los errores de cada
+     * sección con su color. Enter o Esc lo cierran.
+     */
     private void mostrarResumen(int[] porTipo) {
-        StringBuilder mensaje = new StringBuilder();
+        int total = 0;
+        for (int n : porTipo) {
+            total += n;
+        }
+        JDialog dialogo = new JDialog(this, "Compilación terminada", true);
+        JPanel contenido = new JPanel(new BorderLayout(0, 14));
+        contenido.setBorder(BorderFactory.createEmptyBorder(20, 24, 16, 24));
+
+        // Encabezado: ícono + total
+        Color acento = total == 0 ? new Color(102, 187, 106) : new Color(239, 83, 80);
+        JLabel titulo = new JLabel(total == 0 ? "Sin errores" : total + (total == 1 ? " error encontrado" : " errores encontrados"));
+        titulo.setIcon(new IconoResultado(total == 0, acento));
+        titulo.setIconTextGap(12);
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 22f));
+        titulo.setForeground(acento);
+        JPanel encabezado = new JPanel(new BorderLayout(0, 4));
+        encabezado.add(titulo, BorderLayout.NORTH);
+        String detalle = analizador.isSintaxisDetenida()
+                ? "El análisis sintáctico se detuvo antes de llegar al final del programa."
+                : (file != null ? file.getName() + " · " : "") + analizador.getListaTokens().size() + " tokens analizados";
+        JLabel subtitulo = new JLabel(detalle);
+        subtitulo.setFont(subtitulo.getFont().deriveFont(13f));
+        subtitulo.setForeground(analizador.isSintaxisDetenida() ? new Color(255, 167, 38) : TEXTO_TENUE);
+        encabezado.add(subtitulo, BorderLayout.SOUTH);
+        contenido.add(encabezado, BorderLayout.NORTH);
+
+        // Una fila por sección: punto de color, nombre y cantidad
+        JPanel filas = new JPanel(new java.awt.GridLayout(0, 1, 0, 6));
+        filas.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 1, 0, new Color(70, 73, 78)),
+                BorderFactory.createEmptyBorder(10, 2, 10, 2)));
+        Font fuenteFila = titulo.getFont().deriveFont(Font.PLAIN, 15f);
         for (int i = 0; i < TIPOS_ERROR.length; i++) {
-            mensaje.append("Hay un total de ").append(porTipo[i]).append(" error(es) ").append(RESUMEN_ERROR[i]).append(".\n");
+            JPanel fila = new JPanel(new BorderLayout(10, 0));
+            JLabel nombre = new JLabel(NOMBRE_SECCION[i]);
+            nombre.setIcon(new PuntoColor(porTipo[i] > 0 ? ACENTO_ERROR[i] : new Color(80, 83, 88)));
+            nombre.setIconTextGap(10);
+            nombre.setFont(fuenteFila);
+            JLabel cantidad = new JLabel(String.valueOf(porTipo[i]));
+            cantidad.setFont(fuenteFila.deriveFont(Font.BOLD));
+            cantidad.setForeground(porTipo[i] > 0 ? ACENTO_ERROR[i] : TEXTO_TENUE);
+            if (porTipo[i] == 0) {
+                nombre.setForeground(TEXTO_TENUE);
+            }
+            fila.add(nombre, BorderLayout.WEST);
+            fila.add(cantidad, BorderLayout.EAST);
+            filas.add(fila);
         }
-        if (analizador.isSintaxisDetenida()) {
-            mensaje.append("\nEl análisis sintáctico se detuvo antes de llegar al final del programa.");
+        contenido.add(filas, BorderLayout.CENTER);
+
+        JButton aceptar = new JButton("Aceptar");
+        aceptar.setFont(aceptar.getFont().deriveFont(14f));
+        aceptar.addActionListener(e -> dialogo.dispose());
+        JPanel botones = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        botones.add(aceptar);
+        contenido.add(botones, BorderLayout.SOUTH);
+
+        dialogo.getRootPane().setDefaultButton(aceptar);
+        dialogo.getRootPane().registerKeyboardAction(e -> dialogo.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialogo.setContentPane(contenido);
+        dialogo.pack();
+        dialogo.setMinimumSize(new java.awt.Dimension(400, dialogo.getHeight()));
+        dialogo.setResizable(false);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+    }
+
+    /** Círculo con una palomita (sin errores) o un signo de admiración (con errores). */
+    private static class IconoResultado implements Icon {
+        private final boolean exito;
+        private final Color color;
+
+        IconoResultado(boolean exito, Color color) {
+            this.exito = exito;
+            this.color = color;
         }
-        JOptionPane.showMessageDialog(this, mensaje.toString().trim(), "Compilación terminada", JOptionPane.INFORMATION_MESSAGE);
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.fillOval(x, y, 30, 30);
+            g2.setColor(new Color(30, 31, 34));
+            g2.setStroke(new java.awt.BasicStroke(3.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            if (exito) {
+                g2.drawPolyline(new int[]{x + 8, x + 13, x + 22}, new int[]{y + 15, y + 21, y + 10}, 3);
+            } else {
+                g2.drawLine(x + 15, y + 8, x + 15, y + 17);
+                g2.fillOval(x + 13, y + 21, 4, 4);
+            }
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 30;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 30;
+        }
+    }
+
+    /** Punto de color para cada sección del resumen. */
+    private static class PuntoColor implements Icon {
+        private final Color color;
+
+        PuntoColor(Color color) {
+            this.color = color;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.fillOval(x, y + 1, 10, 10);
+            g2.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 10;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 12;
+        }
     }
 
     private static Vector<Object> fila(Object... valores) {
@@ -649,7 +787,7 @@ public class FrameLexico extends JFrame implements ActionListener {
         JButton siguiente = new JButton("Siguiente");
         JButton cerrar = new JButton("x");
         avisoBuscar = new JLabel(" ");
-        avisoBuscar.setForeground(new Color(180, 0, 0));
+        avisoBuscar.setForeground(new Color(255, 120, 120));
         anterior.addActionListener(e -> buscar(false));
         siguiente.addActionListener(e -> buscar(true));
         cerrar.addActionListener(e -> cerrarBuscar());
@@ -826,7 +964,7 @@ public class FrameLexico extends JFrame implements ActionListener {
     private JPanel crearBarraEstado() {
         JPanel barra = new JPanel(new BorderLayout(20, 0));
         barra.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(200, 200, 200)),
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(70, 73, 78)),
                 BorderFactory.createEmptyBorder(3, 8, 3, 8)));
         estadoArchivo = new JLabel("Sin archivo");
         estadoCursor = new JLabel("Lín 1, Col 1");
