@@ -561,8 +561,8 @@ public class Sintaxis {
             }else if(topePila > 0){ //ES NO TERMINAL
                 int columna = columnaDe(tokenActual);
                 if(columna == 0){
-                    // Token que el léxico reconoce pero la gramática no tiene (., **, ===, %=, =>...): como en
-                    // el compilador de Meza ("No se esperaba X después de <no terminal>"), un error de sintaxis
+                    // Token que el léxico reconoce pero la gramática no tiene (., **, ===, %=, =>...):
+                    // "No se esperaba X después de <no terminal>", un error de sintaxis
                     // con el código de ese no terminal, y el análisis se detiene.
                     listaErrores.add(new Error(ERROR_FILA[topePila - 1], tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
                     detenida = true;
@@ -587,7 +587,7 @@ public class Sintaxis {
                     noTokenActual = -60;
                 }
                 if(topePila != noTokenActual){
-                    // Error de fuerza bruta: como en el compilador de Meza ("Se esperaba ')' pero se encontró ';'"),
+                    // Error de fuerza bruta ("Se esperaba ')' pero se encontró ';'"):
                     // se reporta y el análisis se detiene.
                     listaErrores.add(new Error(543, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS,
                             "Se esperaba '" + textoTerminal(topePila) + "' pero se encontró '" + tokenActual.getLexema() + "'."));
@@ -605,7 +605,7 @@ public class Sintaxis {
 
         if(detenida){
             // El análisis se detuvo dentro de un switch: los case que ya se leyeron también se revisan (regla 1061),
-            // como en el compilador de Meza, que revisa cada case al leerlo.
+            // igual que si cada case se revisara al leerlo.
             for(Contexto contexto: new ArrayList<>(pilaContextos)){
                 if(contexto.tipo == Contexto.SWITCH){
                     verificarSwitch(contexto);
@@ -874,7 +874,7 @@ public class Sintaxis {
                 break;
             case 817: //CAPTURAR TOKEN DE ASIGNACIÓN
                 if(insertandoPrefijo && !pilaOperandos.isEmpty()){
-                    // Asignación dentro de una expresión: como en el compilador de Meza, el id de antes del "="
+                    // Asignación dentro de una expresión: el id de antes del "="
                     // recibe el valor, y al terminar vuelve a la expresión de afuera como operando.
                     AsignacionExterna externa = new AsignacionExterna();
                     externa.asignado = tokenAsignado;
@@ -1421,7 +1421,7 @@ public class Sintaxis {
             return; // no debería pasar; mejor no tronar
         }
         if(!pilaAsignacionesExternas.isEmpty() && (enContexto(Contexto.CONDICION) || enContexto(Contexto.SWITCH))){
-            // Asignación dentro de una condición o de un case: como en el compilador de Meza, no tiene fila en
+            // Asignación dentro de una condición o de un case: no tiene fila en
             // Semántica 1 ni regla 1020 (solo genera su cuádruplo), pero sí se revisa que el id pueda recibir un
             // valor (1090). Dentro de los argumentos de Console sí cuenta como una asignación normal.
             String clase = claseDeSimbolo(tokenAsignado.getLexema());
@@ -1468,7 +1468,7 @@ public class Sintaxis {
         // Una salida void (CLEAR, copy, val) no se puede asignar.
         boolean vacio = resultado.getLexema().equals("TVoid");
         if(vacio || !Compatibilidad.cabe(tipoVariable, tipoValor)){
-            // Asignación incompatible: en Semántica 1, como en el compilador de Meza.
+            // Asignación incompatible: en Semántica 1.
             listaErrores.add(new Error(555, tokenAsignado.getLinea(), tokenAsignado.getLexema(), TipoError.SEMANTICA));
             aceptada = false;
         }
@@ -2156,8 +2156,8 @@ public class Sintaxis {
     // ===================== CÓDIGO INTERMEDIO =====================
 
     /**
-     * Si ya no se genera código intermedio: hay algún error de ámbito o semántico. Como en el compilador de Meza,
-     * los errores léxicos y los de sintaxis de los que el análisis se recupera (517, 533...) no cortan; un error
+     * Si ya no se genera código intermedio: hay algún error de ámbito o semántico.
+     * Los errores léxicos y los de sintaxis de los que el análisis se recupera (517, 533...) no cortan; un error
      * de sintaxis que detiene el análisis termina todo de todos modos.
      */
     private boolean codigoCortado() {

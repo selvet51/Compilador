@@ -26,7 +26,7 @@ import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 public class Lexico {
 
     /** Nombre del Excel que se genera en la carpeta del proyecto (y nombre por defecto al guardarlo en otra parte). */
-    public static final String NOMBRE_EXCEL = "Carlos Tamayo - CI.xlsx";
+    public static final String NOMBRE_EXCEL = "Carlos Tamayo - Ultima Oportunidad.xlsx";
 
     /** Filas de cada hoja que se mantienen en memoria antes de pasarlas al archivo temporal. */
     private static final int FILAS_EN_MEMORIA = 200;
@@ -41,7 +41,7 @@ public class Lexico {
 
     /**
      * Token de cada palabra reservada del lenguaje. Cualquier otra palabra sin prefijo es un id (-109), incluidas
-     * las de JavaScript que el lenguaje no usa (let, const, class, length...), igual que en el compilador de Meza.
+     * las de JavaScript que el lenguaje no usa (let, const, class, length...).
      */
     private static final Map<String, Integer> TOKEN_PALABRA = new HashMap<>();
     /** Palabra de cada token de palabra reservada (índice = -token); null si no es palabra. */
@@ -191,12 +191,12 @@ public class Lexico {
     private List<Error> listaErrores = new ArrayList<>();
     private boolean sintaxisDetenida;
     /**
-     * Cadena que sigue abierta al terminar el archivo (termina en "\" sin salto de línea final): error 501 que,
-     * como en el compilador de Meza, se lista después de los errores de sintaxis. null si no hubo.
+     * Cadena que sigue abierta al terminar el archivo (termina en "\" sin salto de línea final): error 501 que
+     * se lista después de los errores de sintaxis. null si no hubo.
      */
     private Error errorCadenaFinal;
 
-    /** Agrega un error léxico. Los errores léxicos no cortan el código intermedio (como en Meza). */
+    /** Agrega un error léxico. Los errores léxicos no cortan el código intermedio. */
     private void errorLexico(Error error) {
         listaErrores.add(error);
     }
@@ -296,7 +296,7 @@ public class Lexico {
                         estadoActual = MATRIZ[estadoActual][columna - 1];
                     } else {
                         // Carácter que no existe en el lenguaje: el error lleva solo ese carácter y el carácter no
-                        // entra al lexema que se estaba formando (así "#Dx€" deja el token #Dx limpio, como en Meza).
+                        // entra al lexema que se estaba formando (así "#Dx€" deja el token #Dx limpio).
                         errorLexico(new Error(500, lineaActual, String.valueOf(caracterActual), TipoError.LÉXICO));
                         continue;
                     }
@@ -326,7 +326,7 @@ public class Lexico {
                             }
                         } else {
                             // Id sin prefijo (registro o procedimiento). También las palabras de JavaScript que el
-                            // lenguaje no usa (let, const, class, length...): como en el compilador de Meza, son ids.
+                            // lenguaje no usa (let, const, class, length...) son ids.
                             listaTokens.add(new Token(-109, lexema, lineaActual));
                         }
                         estadoActual = 0;

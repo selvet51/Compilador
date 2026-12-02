@@ -9,7 +9,7 @@ import java.util.List;
  *
  * Imita exactamente a los procedimientos almacenados de resources/23130417.sql:
  * - Los ids se comparan exactamente, distinguiendo mayúsculas y acentos ("#Dcont" y "#DCont" son variables
- *   distintas, "#Dnino" y "#Dniño" también), como en el compilador de Meza.
+ *   distintas, "#Dnino" y "#Dniño" también).
  * - Los UPDATE afectan a todas las filas con ese id (en cualquier ámbito), igual que en el SQL.
  * - Sin límite de largo: un id de más de 50 caracteres o un tamaño de arreglo largo se guardan completos
  *   (en MySQL las columnas son VARCHAR(255) y ConexionDB las amplía si la tabla es vieja).

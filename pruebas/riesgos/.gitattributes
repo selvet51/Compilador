@@ -1,3 +1,0 @@
-# Estos archivos prueban la codificacion, el BOM, los saltos CRLF y la falta de salto de linea final:
-# git no debe convertirlos.
-*.txt -text
