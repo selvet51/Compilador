@@ -36,6 +36,22 @@ public class Sintaxis {
     /** Columna de la matriz sintáctica para cada token (índice = -numeroToken; 0 = el token no tiene columna). */
     private static final int[] COLUMNA = new int[1000];
 
+    /** Código de error de cada no terminal (cada fila de la matriz usa uno solo): ERROR_FILA[no terminal - 1]. */
+    private static final int[] ERROR_FILA = erroresPorFila();
+
+    private static int[] erroresPorFila() {
+        int[] errores = new int[MATRIZ.length];
+        for (int f = 0; f < MATRIZ.length; f++) {
+            for (int celda : MATRIZ[f]) {
+                if (celda > 500) {
+                    errores[f] = celda;
+                    break;
+                }
+            }
+        }
+        return errores;
+    }
+
     private static int[][] cargarMatriz() {
         List<int[]> filas = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new FileReader("resources/Matriz Sintaxis.csv"))) {
@@ -527,7 +543,16 @@ public class Sintaxis {
                 pilaSintactica.pop();
                 ejecutarAccion(topePila, tokenActual);
             }else if(topePila > 0){ //ES NO TERMINAL
-                int estadoActual = MATRIZ[topePila - 1][columnaDe(tokenActual) - 1];
+                int columna = columnaDe(tokenActual);
+                if(columna == 0){
+                    // Token que el léxico reconoce pero la gramática no tiene (., **, ===, %=, =>...): como en
+                    // el compilador de Meza ("No se esperaba X después de <no terminal>"), un error de sintaxis
+                    // con el código de ese no terminal, y el análisis se detiene.
+                    listaErrores.add(new Error(ERROR_FILA[topePila - 1], tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
+                    detenida = true;
+                    break;
+                }
+                int estadoActual = MATRIZ[topePila - 1][columna - 1];
                 if(estadoActual > 500){
                     listaErrores.add(new Error(estadoActual, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS));
                     posicionToken++;
@@ -584,11 +609,11 @@ public class Sintaxis {
         return detenida;
     }
 
+    /** Columna del token en la matriz sintáctica; 0 si la gramática no tiene ese token. */
     private static int columnaDe(Token token) {
         int indice = -token.getNumeroToken();
-        if(indice <= 0 || indice >= COLUMNA.length || COLUMNA[indice] == 0){
-            throw new IllegalStateException("El token \"" + token.getLexema() + "\" (línea " + token.getLinea()
-                    + ") no tiene columna en la matriz sintáctica.");
+        if(indice <= 0 || indice >= COLUMNA.length){
+            return 0;
         }
         return COLUMNA[indice];
     }

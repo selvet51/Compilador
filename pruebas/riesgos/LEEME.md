@@ -1,6 +1,6 @@
 # Riesgos fuera de la lógica semántica
 
-Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Ninguna está corregida todavía: primero hay que ver si los compañeros también las tienen.
+Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Los casos 01 a 13 ya están corregidos (igual que Meza); los demás todavía no, porque primero hay que ver si los compañeros también los tienen.
 
 Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, salvo el caso que se prueba, y en el encabezado dice qué debería salir. Si un compilador truena o da algo raro con un archivo, la causa es ese caso.
 
@@ -12,19 +12,19 @@ Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, 
 
 | # | Archivo | Mi compilador hoy | Meza | Francisco |
 |---|---|---|---|---|
-| 01 | `01_palabra_reservada_let.txt` | **Truena** | | |
-| 02 | `02_operador_punto.txt` | **Truena** | | |
-| 03 | `03_operador_potencia.txt` | **Truena** | | |
-| 04 | `04_operador_diferente_menormayor.txt` | **Truena** | | |
-| 05 | `05_operador_igual_estricto.txt` | **Truena** | | |
-| 06 | `06_operador_diferente_estricto.txt` | **Truena** | | |
-| 07 | `07_asignacion_modulo.txt` | **Truena** | | |
-| 08 | `08_asignacion_and.txt` | **Truena** | | |
-| 09 | `09_asignacion_xor.txt` | **Truena** | | |
-| 10 | `10_asignacion_corrimiento_izq.txt` | **Truena** | | |
-| 11 | `11_asignacion_corrimiento_der.txt` | **Truena** | | |
-| 12 | `12_asignacion_corrimiento_der_sin_signo.txt` | **Truena** | | |
-| 13 | `13_operador_flecha.txt` | **Truena** | | |
+| 01 | `01_palabra_reservada_let.txt` | Corregido: 540 (ámbito) + 532 (sintaxis) | 545 (ámbito) + 530 (sintaxis) | |
+| 02 | `02_operador_punto.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 03 | `03_operador_potencia.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 04 | `04_operador_diferente_menormayor.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 05 | `05_operador_igual_estricto.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 06 | `06_operador_diferente_estricto.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 07 | `07_asignacion_modulo.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 08 | `08_asignacion_and.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 09 | `09_asignacion_xor.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 10 | `10_asignacion_corrimiento_izq.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 11 | `11_asignacion_corrimiento_der.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 12 | `12_asignacion_corrimiento_der_sin_signo.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
+| 13 | `13_operador_flecha.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
 | 14 | `14_archivo_utf8_con_BOM.txt` | 1 error falso (500, línea 1) | | |
 | 15 | `15_archivo_ANSI_windows1252.txt` | Depende de la versión de Java (ver caso 15) | | |
 | 16 | `16_archivo_UTF8_sin_BOM.txt` | Depende de la versión de Java (ver caso 15) | | |
@@ -74,23 +74,25 @@ Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, 
 | -43 | `>>>=` |
 | -44 | `=>` |
 
-Cuando uno de ellos llega al sintáctico mientras en la pila hay un no terminal, `Sintaxis.columnaDe` lanza `IllegalStateException`.
+Cuando uno de ellos llegaba al sintáctico mientras en la pila había un no terminal, `Sintaxis.columnaDe` lanzaba `IllegalStateException`: *"No se pudo compilar: El token "let" (línea 18) no tiene columna en la matriz sintáctica."*. No se llenaban las tablas ni se generaba el Excel.
 
-**Cómo se ve:** la ventana dice *"No se pudo compilar: El token "let" (línea 18) no tiene columna en la matriz sintáctica."*. No se llenan las tablas ni se genera el Excel. **Basta un solo `===` o un `let` en el programa del profesor para entregar nada.**
+**Lo que hace Meza** (según sus Excel de las pruebas 1 y 2; Carlos confirmó que de la 2 a la 13 da lo mismo):
+- **Prueba 1 (`let`):** no trata `let` como palabra reservada sino como un identificador sin prefijo (en Contadores lo cuenta como Registro). Da `545 Variable no declarada: 'let'` (ámbito) y `530 Se esperaba un operador… después del identificador` con lexema `#Dz` (sintaxis), y sigue analizando. En Semántica 1 queda `let -> 3`.
+- **Pruebas 2 a 13 (operadores):** da un solo error, `SYNTAX`: *"No se esperaba '.' después de 'B1'"*, con el operador como lexema, y **detiene el análisis**: no analiza nada más, y el Cuadruplo se corta en ese punto.
 
-**Qué debería pasar:** un error de sintaxis normal en esa línea, y el análisis sigue como con cualquier otro error.
-
-**Arreglo propuesto:** en `Sintaxis.analizarSintaxis`, si el token no tiene columna, reportar el error que la matriz da por defecto para ese no terminal (el código >500 más frecuente de su fila) y avanzar al siguiente token, como en cualquier error de sintaxis.
+**Corregido, siguiendo la misma lógica, con nuestro catálogo de errores:**
+- **Léxico** (`Lexico.analizarLexico`): solo son palabras reservadas las que tienen token propio en el lenguaje. `let`, `const`, `class`, `length`, `push`, etc. ahora son identificadores sin prefijo (token -109), como cualquier otra palabra. Con la prueba 1 da 540 (ámbito, `let`) y 532 (sintaxis, `#Dz`) en la línea 18. Semántica 1, Ámbito y Cuadruplo quedan iguales que los de Meza.
+- **Sintáctico** (`Sintaxis.analizarSintaxis`): si el token no tiene columna en la matriz, se reporta el error de sintaxis de la fila del no terminal que está en la pila y se detiene el análisis. Es el equivalente de "No se esperaba X después de (no terminal)"; cada fila de la matriz tiene un solo código de error. En las pruebas 2 a 13 sale 532, porque el operador llega después de un identificador. Semántica 1, Ámbito y Cuadruplo quedan iguales que los de Meza.
 
 **Notas:**
 - `**=` y `|=` no son un solo token: se leen como `**` + `=` y `|` + `=`.
-- Con `**=` truena igual por el `**`; `|=` no truena.
+- `**=` se comporta igual que `**`. `|=` da un error de sintaxis normal en el `=` (517) y el análisis sigue.
 
 ---
 
 ## Caso 14: archivo UTF-8 con BOM
 
-**Qué pasa:** el Bloc de notas de Windows puede guardar "UTF-8 con BOM", es decir, 3 bytes invisibles (`EF BB BF`) al inicio del archivo. `FrameLexico.cargarArchivo` no los quita, y el léxico ve el carácter `﻿` antes del primer comentario.
+**Qué pasa:** el Bloc de notas de Windows puede guardar "UTF-8 con BOM", es decir, 3 bytes invisibles (`EF BB BF`) al inicio del archivo. `FrameLexico.cargarArchivo` no los quita, y el léxico ve el carácter `\uFEFF` antes del primer comentario.
 
 **Cómo se ve hoy:**
 - Con Java 18 o más: 1 error léxico 500 en la línea 1, con lexema invisible.

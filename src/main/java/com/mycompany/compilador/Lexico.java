@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -40,17 +39,11 @@ public class Lexico {
     /** Columna de la matriz para cada carácter (0 = carácter no reconocido). */
     private static final int[] COLUMNA = new int[Character.MAX_VALUE + 1];
 
-    /** Token de cada palabra reservada que tiene uno propio; las demás quedan como -68. */
+    /**
+     * Token de cada palabra reservada del lenguaje. Cualquier otra palabra sin prefijo es un id (-109), incluidas
+     * las de JavaScript que el lenguaje no usa (let, const, class, length...), igual que en el compilador de Meza.
+     */
     private static final Map<String, Integer> TOKEN_PALABRA = new HashMap<>();
-
-    private static final Set<String> PALABRAS_RESERVADAS = Set.of("if", "else", "switch", "for", "do", "while",
-            "console.log", "forEach", "break", "continue", "let", "const", "undefined", "interface", "typeof", "any",
-            "set", "get", "class", "toLowerCase", "toUpperCase", "length", "trim", "charAt", "startsWith", "endsWith",
-            "indexOf", "includes", "slice", "replace", "split", "push", "shift", "in", "of", "splice", "concat", "find",
-            "findIndex", "filter", "map", "sort", "reverse", "true", "false", "null", "Includes", "reg", "var", "def",
-            "main", "CLEAR", "SQRT", "POW", "SQRTV", "STRLEN", "copy", "val", "str", "sin", "cos", "tan", "chr", "pred",
-            "succ", "inc", "dec", "sqr", "Console.read", "Console.log", "console.read", "return", "elseif", "default",
-            "case");
 
     /**
      * Columna de la hoja "Contadores" que suma cada token (índice = -numeroToken). 0 = no se cuenta.
@@ -319,13 +312,15 @@ public class Lexico {
                             contadores[COL_COMENTARIOS]++;
                         } else if (estadoActual != -68) {
                             listaTokens.add(new Token(estadoActual, lexema, lineaActual));
-                        } else if (PALABRAS_RESERVADAS.contains(lexema)) {
-                            listaTokens.add(new Token(TOKEN_PALABRA.getOrDefault(lexema, -68), lexema, lineaActual));
+                        } else if (TOKEN_PALABRA.containsKey(lexema)) {
+                            listaTokens.add(new Token(TOKEN_PALABRA.get(lexema), lexema, lineaActual));
                             if (!lexema.equals("true") && !lexema.equals("false") && !lexema.equals("null")) {
                                 contadores[COL_RESERVADAS]++;
                             }
                         } else {
-                            listaTokens.add(new Token(-109, lexema, lineaActual)); // id de registro (sin prefijo)
+                            // Id sin prefijo (registro o procedimiento). También las palabras de JavaScript que el
+                            // lenguaje no usa (let, const, class, length...): como en el compilador de Meza, son ids.
+                            listaTokens.add(new Token(-109, lexema, lineaActual));
                         }
                         estadoActual = 0;
                         lexemaActual.setLength(0);
