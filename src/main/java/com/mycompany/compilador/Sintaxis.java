@@ -1440,7 +1440,8 @@ public class Sintaxis {
         if(tabla >= 0){
             int valor = compatibilidad.consultar(tabla, tipoVariable, tipoValor);
             if(valor > 500){
-                listaErrores.add(new Error(valor, tokenAsignado.getLinea(), tokenIgual.getLexema(), TipoError.SEMANTICA2));
+                // Error de tipos de la operación (547-550): Semántica 1, como los de los operadores.
+                listaErrores.add(new Error(valor, tokenAsignado.getLinea(), tokenIgual.getLexema(), TipoError.SEMANTICA));
                 tipoValor = Compatibilidad.VARIANT;
                 aceptada = false;
             }else{
@@ -1451,7 +1452,8 @@ public class Sintaxis {
         // Una salida void (CLEAR, copy, val) no se puede asignar.
         boolean vacio = resultado.getLexema().equals("TVoid");
         if(vacio || !Compatibilidad.cabe(tipoVariable, tipoValor)){
-            listaErrores.add(new Error(555, tokenAsignado.getLinea(), tokenAsignado.getLexema(), TipoError.SEMANTICA2));
+            // Asignación incompatible: en Semántica 1, como en el compilador de Meza.
+            listaErrores.add(new Error(555, tokenAsignado.getLinea(), tokenAsignado.getLexema(), TipoError.SEMANTICA));
             aceptada = false;
         }
 
