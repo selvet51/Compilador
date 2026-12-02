@@ -187,21 +187,21 @@ public class Lexico {
     private List<Token> listaTokens = new ArrayList<>();
     private List<Error> listaErrores = new ArrayList<>();
     private boolean sintaxisDetenida;
-    /** Cuántos tokens se habían formado cuando apareció el primer error léxico (-1 = no hubo). */
-    private int tokensAntesDelErrorLexico = -1;
+    /**
+     * Cadena que sigue abierta al terminar el archivo (termina en "\" sin salto de línea final): error 501 que,
+     * como en el compilador de Meza, se lista después de los errores de sintaxis. null si no hubo.
+     */
+    private Error errorCadenaFinal;
 
-    /** Agrega un error léxico y recuerda en qué punto de los tokens apareció el primero. */
+    /** Agrega un error léxico. Los errores léxicos no cortan el código intermedio (como en Meza). */
     private void errorLexico(Error error) {
-        if (tokensAntesDelErrorLexico < 0) {
-            tokensAntesDelErrorLexico = listaTokens.size();
-        }
         listaErrores.add(error);
     }
 
     public void consultar(String texto) throws IOException {
         listaTokens = new ArrayList<>();
         listaErrores = new ArrayList<>();
-        tokensAntesDelErrorLexico = -1;
+        errorCadenaFinal = null;
         int[] contadores = new int[NUM_CONTADORES];
 
         analizarLexico(texto, contadores);
@@ -227,16 +227,17 @@ public class Lexico {
         }
 
         // En la columna "Errores" de los contadores van solo los errores léxicos.
-        contadores[0] = listaErrores.size();
+        contadores[0] = listaErrores.size() + (errorCadenaFinal != null ? 1 : 0);
         Row rowContadores = sheetContadores.createRow(2);
         for (int c = 0; c < NUM_CONTADORES; c++) {
             rowContadores.createCell(c).setCellValue(contadores[c]);
         }
 
         Sintaxis sintaxis = new Sintaxis(wb);
-        // El código intermedio se corta al llegar al punto del primer error léxico (como con cualquier otro error).
-        sintaxis.setPrimerErrorLexico(tokensAntesDelErrorLexico);
         listaErrores.addAll(sintaxis.analizarSintaxis(new ArrayList<>(listaTokens)));
+        if (errorCadenaFinal != null) {
+            listaErrores.add(errorCadenaFinal);
+        }
         sintaxisDetenida = sintaxis.isDetenida();
 
         fila = 1;
@@ -291,7 +292,10 @@ public class Lexico {
                     if (columna != 0) {
                         estadoActual = MATRIZ[estadoActual][columna - 1];
                     } else {
-                        errorLexico(new Error(500, lineaActual, lexemaActual.toString() + caracterActual, TipoError.LÉXICO));
+                        // Carácter que no existe en el lenguaje: el error lleva solo ese carácter y el carácter no
+                        // entra al lexema que se estaba formando (así "#Dx€" deja el token #Dx limpio, como en Meza).
+                        errorLexico(new Error(500, lineaActual, String.valueOf(caracterActual), TipoError.LÉXICO));
+                        continue;
                     }
 
                     if (estadoActual >= 500) {
@@ -336,6 +340,14 @@ public class Lexico {
 
         if (enComentario) {
             errorLexico(new Error(514, lineaActual, lexemaActual.toString(), TipoError.LÉXICO));
+        } else if (esCadena(estadoActual)) {
+            // Solo llega aquí una cadena cuyo último carácter es "\" sin salto de línea final: el salto que se
+            // agrega a cada línea quedó escapado. Se quita del lexema; la línea es la de la cadena.
+            String lexema = lexemaActual.toString();
+            if (lexema.endsWith("\n")) {
+                lexema = lexema.substring(0, lexema.length() - 1);
+            }
+            errorCadenaFinal = new Error(501, lineaActual - 1, lexema, TipoError.LÉXICO);
         }
     }
 

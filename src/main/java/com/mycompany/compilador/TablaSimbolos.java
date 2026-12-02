@@ -1,18 +1,15 @@
 package com.mycompany.compilador;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * Tabla de símbolos en memoria. Reemplaza las llamadas a MySQL que se hacían durante el análisis
  * (una conexión nueva por cada consulta), que eran lo que más tardaba.
  *
  * Imita exactamente a los procedimientos almacenados de resources/23130417.sql:
- * - Los ids se comparan como lo hace MySQL con su collation por defecto (utf8mb4_0900_ai_ci):
- *   sin distinguir mayúsculas ni acentos ("#Dñandú" = "#DNANDU").
+ * - Los ids se comparan exactamente, distinguiendo mayúsculas y acentos ("#Dcont" y "#DCont" son variables
+ *   distintas, "#Dnino" y "#Dniño" también), como en el compilador de Meza.
  * - Los UPDATE afectan a todas las filas con ese id (en cualquier ámbito), igual que en el SQL.
  * - Un valor más largo que su columna VARCHAR hace fallar la llamada sin cambiar nada (modo estricto).
  *
@@ -21,25 +18,15 @@ import java.util.regex.Pattern;
 public class TablaSimbolos {
 
     private static final int MAX_ID = 50, MAX_TIPO = 15, MAX_CLASE = 30, MAX_TAMANO = 20, MAX_PERTENECE = 50;
-    private static final Pattern MARCAS = Pattern.compile("\\p{M}+");
 
     /** Filas en orden de inserción (el id_tabla de la base de datos). */
     private final List<Simbolo> filas = new ArrayList<>();
     /** Clave de comparación de cada fila, en el mismo orden que filas. */
     private final List<String> claves = new ArrayList<>();
 
-    /** Clave de comparación al estilo utf8mb4_0900_ai_ci: sin acentos y en minúsculas. */
+    /** Clave de comparación: el id tal cual (se distinguen mayúsculas y acentos). */
     static String clave(String texto) {
-        if (texto == null) {
-            return null;
-        }
-        for (int i = 0; i < texto.length(); i++) {
-            if (texto.charAt(i) > 127) {
-                texto = MARCAS.matcher(Normalizer.normalize(texto, Normalizer.Form.NFD)).replaceAll("");
-                break;
-            }
-        }
-        return texto.toLowerCase(Locale.ROOT);
+        return texto;
     }
 
     /** Si el valor no cabe en un VARCHAR(max): en modo estricto MySQL rechaza toda la llamada. */

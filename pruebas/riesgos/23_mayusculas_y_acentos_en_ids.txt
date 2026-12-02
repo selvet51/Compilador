@@ -1,14 +1,14 @@
 // =====================================================================
 // RIESGO: identificadores que solo difieren en mayusculas o en acentos
 // =====================================================================
-// La tabla de simbolos de MySQL compara los ids con la collation por defecto (utf8mb4_0900_ai_ci),
-// que NO distingue mayusculas ni acentos: para ella #Dcont = #DCont = #DCONT y #Dnino = #Dniño.
-// Mi compilador imita eso a proposito. Si el profesor espera que se distingan (como en Java o C),
-// los errores de redeclaracion de la linea 13 son falsos y #DCONT en la linea 17 deberia ser no declarada.
+// MySQL, con su collation por defecto (utf8mb4_0900_ai_ci), NO distingue mayusculas ni acentos:
+// para ella #Dcont = #DCont = #DCONT y #Dnino = #Dniño. Un compilador que compare asi da
+// redeclaraciones falsas en la linea 13. Como en Java o C (y como Meza), los ids deben distinguirse:
+// #Dcont, #DCont, #Dnino y #Dniño son 4 variables distintas, y #DCONT no esta declarada.
 //
-// Resultado con la collation de MySQL (mi compilador hoy): 542 (ya declarada) para #DCont y para
-//   #Dniño en la linea 13, y ningun error en las lineas 17 y 18.
-// Resultado si se distinguen: ninguna redeclaracion; 540 (no declarada) para #DCONT en la linea 17.
+// Resultado correcto esperado: ninguna redeclaracion (4 ids en la tabla de simbolos) y un solo
+//   error, 540 (no declarada) para #DCONT en la linea 17.
+// Con el riesgo: 542 (ya declarada) para #DCont y #Dniño en la linea 13, y nada en la 17.
 // =====================================================================
 var #Dcont, #DCont, #Dnino, #Dniño;
 

@@ -278,8 +278,6 @@ public class Sintaxis {
     // ===== Código intermedio (cuádruplos) =====
     // Cada fila: etiqueta, acción, valor 1, valor 2, resultado. Se deja de generar en cuanto hay un error.
     private List<String[]> codigoIntermedio = new ArrayList<>();
-    // Posición (en la lista de tokens) del primer error léxico; -1 si no hubo.
-    private int primerErrorLexico = -1;
     // Contadores de la hoja Cont-CI por ámbito: 8 tipos de temporal, 9 acciones, 5 etiquetas, DEF y main.
     private Map<Integer, int[]> contadoresCI = new TreeMap<>();
     private int etiquetasIf, etiquetasFor, etiquetasDo, etiquetasWhile, etiquetasSwitch;
@@ -2035,17 +2033,12 @@ public class Sintaxis {
 
     // ===================== CÓDIGO INTERMEDIO =====================
 
-    /** Posición en la lista de tokens donde apareció el primer error léxico (-1 si no hubo). */
-    public void setPrimerErrorLexico(int posicionToken) {
-        this.primerErrorLexico = posicionToken;
-    }
-
     /**
-     * Si ya no se genera código intermedio: hay algún error (sintáctico, de ámbito o semántico), o el análisis
-     * ya llegó al punto del primer error léxico. Así todos los errores cortan donde aparecen en el código.
+     * Si ya no se genera código intermedio: hay algún error sintáctico, de ámbito o semántico. Los errores léxicos
+     * no cortan (como en el compilador de Meza); si rompen la sintaxis, corta el error de sintaxis.
      */
     private boolean codigoCortado() {
-        return !listaErrores.isEmpty() || (primerErrorLexico >= 0 && posicionToken >= primerErrorLexico);
+        return !listaErrores.isEmpty();
     }
 
     /**

@@ -1,6 +1,6 @@
 # Riesgos fuera de la lógica semántica
 
-Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Los casos 01 a 13 ya están corregidos (igual que Meza); los demás todavía no, porque primero hay que ver si los compañeros también los tienen.
+Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Los casos 01 a 13, 19, 20 y 23 ya están corregidos (igual que Meza). En los casos 14 a 18, 21 y 22, a Meza le sale lo mismo que a nosotros, así que se dejaron así. Los demás todavía no se corrigen, porque primero hay que ver si los compañeros también los tienen.
 
 Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, salvo el caso que se prueba, y en el encabezado dice qué debería salir. Si un compilador truena o da algo raro con un archivo, la causa es ese caso.
 
@@ -25,16 +25,16 @@ Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, 
 | 11 | `11_asignacion_corrimiento_der.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
 | 12 | `12_asignacion_corrimiento_der_sin_signo.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
 | 13 | `13_operador_flecha.txt` | Corregido: 532 (sintaxis) y se detiene | `SYNTAX` (sintaxis) y se detiene | |
-| 14 | `14_archivo_utf8_con_BOM.txt` | 1 error falso (500, línea 1) | | |
-| 15 | `15_archivo_ANSI_windows1252.txt` | Depende de la versión de Java (ver caso 15) | | |
-| 16 | `16_archivo_UTF8_sin_BOM.txt` | Depende de la versión de Java (ver caso 15) | | |
-| 17 | `17_saltos_de_linea_windows_CRLF.txt` | Bien (0 errores) | | |
-| 18 | `18_comentario_sin_cerrar_largo.txt` | **Truena** | | |
-| 19 | `19_cadena_con_barra_al_final_del_archivo.txt` | Falta el error 501 | | |
-| 20 | `20_caracter_raro_dentro_de_identificador.txt` | 1 error de más (540, ámbito) | | |
-| 21 | `21_falta_llave_final.txt` | Error en la línea 0 | | |
-| 22 | `22_comentario_sin_cerrar_al_final.txt` | 514 en la línea 16 (no existe) | | |
-| 23 | `23_mayusculas_y_acentos_en_ids.txt` | `#Dcont` = `#DCont` (2 errores 542) | | |
+| 14 | `14_archivo_utf8_con_BOM.txt` | 1 error falso (500, línea 1) | Igual | |
+| 15 | `15_archivo_ANSI_windows1252.txt` | Depende de la versión de Java (ver caso 15) | Igual | |
+| 16 | `16_archivo_UTF8_sin_BOM.txt` | Depende de la versión de Java (ver caso 15) | Igual | |
+| 17 | `17_saltos_de_linea_windows_CRLF.txt` | Bien (0 errores) | Igual | |
+| 18 | `18_comentario_sin_cerrar_largo.txt` | **Truena** | Igual | |
+| 19 | `19_cadena_con_barra_al_final_del_archivo.txt` | Corregido: 517 (sintaxis, línea 0) y después 501 (léxico, línea 16) | 544 (sintaxis, línea 0) y después 501 (léxico, línea 15) | |
+| 20 | `20_caracter_raro_dentro_de_identificador.txt` | Corregido: solo 500 (léxico, `€`) y código intermedio completo | 500 (léxico, `€`) y código intermedio completo | |
+| 21 | `21_falta_llave_final.txt` | Error en la línea 0 | Igual | |
+| 22 | `22_comentario_sin_cerrar_al_final.txt` | 514 en la línea 16 (no existe) | Igual | |
+| 23 | `23_mayusculas_y_acentos_en_ids.txt` | Corregido: distingue mayúsculas y acentos; solo 540 para `#DCONT` (línea 17) | 545 para `#DCONT` (línea 17) | |
 | 24 | `24_identificador_de_mas_de_50_caracteres.txt` | Declaración perdida sin aviso, 540 al usarlo | | |
 | 25 | `25_if_condicion_incompleta.txt` | **Truena** | | |
 | 26 | `26_if_condicion_vacia.txt` | **Truena** | | |
@@ -159,6 +159,8 @@ Para saber cuál te aplica: en NetBeans, *Propiedades del proyecto → Build →
 
 **Arreglo propuesto:** al terminar el texto, si el estado sigue dentro de una cadena (55 o 57), reportar 501.
 
+**Corregido (como Meza):** el 501 sale con el lexema de la cadena (`"esta cadena no se cierra \`) y se lista **después** del error de sintaxis, en el mismo orden que Meza. Cuenta en la columna Errores de Contadores. Meza lo pone en la línea 15; nosotros en la **16**, que es la línea real de la cadena. El código intermedio coincide con el de Meza (Metodo, `=#Dx 1`).
+
 **Nota:** el archivo **no** tiene salto de línea al final, a propósito. Si lo abres y lo guardas con un editor que lo agregue, el caso cambia: con el salto de línea, el `\` lo escapa y el resultado es el mismo.
 
 ---
@@ -172,6 +174,8 @@ Para saber cuál te aplica: en NetBeans, *Propiedades del proyecto → Build →
 **Qué debería pasar:** solo el 500, y el token `#Dx` en la hoja de tokens.
 
 **Arreglo propuesto:** no agregar al lexema el carácter que provocó el 500.
+
+**Corregido (como Meza):** el error 500 lleva solo el carácter (`€`), y el carácter no entra al lexema, así que el token queda `#Dx` y no sale el 540. Además, siguiendo a Meza, **un error léxico ya no corta el código intermedio**: el Cuadruplo sale completo hasta `FinMetodo` y Semántica 1 incluye `#Dx -> 5`. Si el error léxico rompe la sintaxis (por ejemplo `5 \ 2`), el corte lo hace el error de sintaxis.
 
 ---
 
@@ -198,6 +202,8 @@ También el caso 19 da su error de sintaxis en la línea 0.
 **Qué debería pasar:** depende de lo que espere el profesor. Si los compañeros usan la misma base de datos con la collation por defecto, les saldrá igual. Si el profesor espera que se distingan, como en Java o C, esos 542 sobran y `#DCONT` debería ser "no declarada" (540).
 
 **Arreglo propuesto, si hace falta:** en `TablaSimbolos.clave`, comparar el id tal cual, sin pasarlo a minúsculas ni quitar acentos. En la base de datos sería poner la columna `id` con una collation binaria (`utf8mb4_bin`).
+
+**Corregido (como Meza):** Meza sí distingue mayúsculas y acentos. Ahora `TablaSimbolos.clave` compara el id tal cual: hay 4 ids en la tabla de símbolos, no sale ningún 542 y solo sale 540 para `#DCONT` en la línea 17. El código intermedio coincide con el de Meza (Metodo, `=#Dcont 1`). En MySQL la columna `id` no tiene índice único, así que guardar `#Dcont` y `#DCont` no da problema.
 
 ---
 
