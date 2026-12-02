@@ -324,11 +324,16 @@ public class Sintaxis {
     // Asignaciones dentro de una expresión (por ejemplo "if (#Dx > #Dy = 3)", que sale al recuperarse de un
     // error): estado de la expresión de afuera, que se restaura al terminar la asignación de adentro.
     private Stack<AsignacionExterna> pilaAsignacionesExternas = new Stack<>();
+    // Hoja "Semántica 1": solo cuentan los errores que salen en el lado derecho de una asignación
+    // (no los de condiciones, returns o el índice del destino).
+    private Set<Error> erroresLadoDerecho = Collections.newSetFromMap(new IdentityHashMap<>());
+    private int inicioErroresLadoDerecho;
 
     private static class AsignacionExterna {
         Stack<Token> operandos, operadores;
         int[] temporales;
         boolean ladoDerecho;
+        int inicioErrores;
         Token asignado, igual;
         String destinoCI, destinoSemantica;
     }
@@ -537,6 +542,7 @@ public class Sintaxis {
         posicionToken = 0;
         pilaSintactica.clear();
         pilaAsignacionesExternas.clear();
+        erroresLadoDerecho.clear();
         pilaSintactica.push(-999);
         pilaSintactica.push(1);
 
@@ -804,17 +810,23 @@ public class Sintaxis {
             case 812: //ACTIVAR ZONA DE INFIJO A PREFIJO (lado derecho de una asignación)
                 insertandoPrefijo = true;
                 enLadoDerecho = true;
+                inicioErroresLadoDerecho = listaErrores.size();
                 temporalesAsignacion = new int[9];
                 pilaOperandos.clear();
                 pilaOperadores.clear();
                 break;
-            case 813: //DESACTIVAR ZONA DE INFIJO A POSTFIJO
+            case 813: { //DESACTIVAR ZONA DE INFIJO A POSTFIJO
+                // 813 también cierra sentencias sin asignación (return, for...): solo hubo lado derecho si 812 lo abrió.
+                boolean habiaLadoDerecho = enLadoDerecho;
                 insertandoPrefijo = false;
                 enLadoDerecho = false;
                 if(!pilaOperandos.isEmpty() && tokenAsignado != null){
                     Token resultado = pilaOperandos.pop();
                     verificarAsignacion(resultado);
                     emitirAsignacion(resultado);
+                }
+                for(int i = inicioErroresLadoDerecho; i < listaErrores.size() && habiaLadoDerecho; i++){
+                    erroresLadoDerecho.add(listaErrores.get(i));
                 }
                 destinoCI = null;
                 destinoSemantica = null;
@@ -830,6 +842,7 @@ public class Sintaxis {
                     }
                     insertandoPrefijo = true;
                     enLadoDerecho = externa.ladoDerecho;
+                    inicioErroresLadoDerecho = externa.inicioErrores;
                     temporalesAsignacion = externa.temporales;
                     tokenAsignado = externa.asignado;
                     tokenIgual = externa.igual;
@@ -837,6 +850,7 @@ public class Sintaxis {
                     destinoSemantica = externa.destinoSemantica;
                 }
                 break;
+            }
             case 814: { //INSERTAR OPERANDO A PILA PREFIJO
                 // Un signo (-2.5) no es operando: la constante se mete con su signo en 864/865.
                 boolean signo = tokenActual.getNumeroToken() == -11 || tokenActual.getNumeroToken() == -12;
@@ -867,6 +881,7 @@ public class Sintaxis {
                     externa.igual = tokenIgual;
                     externa.temporales = temporalesAsignacion;
                     externa.ladoDerecho = enLadoDerecho;
+                    externa.inicioErrores = inicioErroresLadoDerecho;
                     externa.destinoCI = destinoCI;
                     externa.destinoSemantica = destinoSemantica;
                     tokenAsignado = pilaOperandos.pop();
@@ -1350,7 +1365,8 @@ public class Sintaxis {
             // Errores de tipos en operaciones (547-554, también los de una asignación compuesta como -=)
             // y asignaciones incompatibles (555).
             int numero = error.getNumeroError();
-            if(error.getTipoError().equals("Semántica 1") || (numero >= 547 && numero <= 555)){
+            boolean deSemantica1 = error.getTipoError().equals("Semántica 1") || (numero >= 547 && numero <= 555);
+            if(deSemantica1 && erroresLadoDerecho.contains(error)){
                 erroresPorLinea.merge(error.getLinea(), 1, Integer::sum);
             }
         }
