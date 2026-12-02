@@ -44,6 +44,8 @@ public class Lexico {
      * las de JavaScript que el lenguaje no usa (let, const, class, length...), igual que en el compilador de Meza.
      */
     private static final Map<String, Integer> TOKEN_PALABRA = new HashMap<>();
+    /** Palabra de cada token de palabra reservada (índice = -token); null si no es palabra. */
+    private static final String[] PALABRA_DE_TOKEN = new String[110];
 
     /**
      * Columna de la hoja "Contadores" que suma cada token (índice = -numeroToken). 0 = no se cuenta.
@@ -85,6 +87,7 @@ public class Lexico {
         for (int i = 0; i < palabras.length; i++) {
             if (palabras[i] != null) {
                 TOKEN_PALABRA.put(palabras[i], -69 - i); // true = -69 ... case = -108
+                PALABRA_DE_TOKEN[69 + i] = palabras[i];
             }
         }
         TOKEN_PALABRA.put("console.read", -96);
@@ -349,6 +352,12 @@ public class Lexico {
             }
             errorCadenaFinal = new Error(501, lineaActual - 1, lexema, TipoError.LÉXICO);
         }
+    }
+
+    /** Texto de una palabra reservada a partir de su número de token (null si el token no es una palabra). */
+    static String palabraDeToken(int token) {
+        int indice = -token;
+        return indice > 0 && indice < PALABRA_DE_TOKEN.length ? PALABRA_DE_TOKEN[indice] : null;
     }
 
     // Estados de la matriz dentro de una cadena: 55 = entre comillas dobles, 57 = entre comillas simples.

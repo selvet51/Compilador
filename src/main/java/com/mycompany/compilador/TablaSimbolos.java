@@ -11,13 +11,12 @@ import java.util.List;
  * - Los ids se comparan exactamente, distinguiendo mayúsculas y acentos ("#Dcont" y "#DCont" son variables
  *   distintas, "#Dnino" y "#Dniño" también), como en el compilador de Meza.
  * - Los UPDATE afectan a todas las filas con ese id (en cualquier ámbito), igual que en el SQL.
- * - Un valor más largo que su columna VARCHAR hace fallar la llamada sin cambiar nada (modo estricto).
+ * - Sin límite de largo: un id de más de 50 caracteres o un tamaño de arreglo largo se guardan completos
+ *   (en MySQL las columnas son VARCHAR(255) y ConexionDB las amplía si la tabla es vieja).
  *
  * Al terminar el análisis, ConexionDB copia la tabla a la base de datos en un solo viaje.
  */
 public class TablaSimbolos {
-
-    private static final int MAX_ID = 50, MAX_TIPO = 15, MAX_CLASE = 30, MAX_TAMANO = 20, MAX_PERTENECE = 50;
 
     /** Filas en orden de inserción (el id_tabla de la base de datos). */
     private final List<Simbolo> filas = new ArrayList<>();
@@ -29,15 +28,10 @@ public class TablaSimbolos {
         return texto;
     }
 
-    /** Si el valor no cabe en un VARCHAR(max): en modo estricto MySQL rechaza toda la llamada. */
-    private static boolean excede(String valor, int max) {
-        return valor != null && valor.codePointCount(0, valor.length()) > max;
-    }
-
     /** Ámbitos de todas las filas con ese id (procedimientos verificarSimbolo y buscarPorId). */
     public List<Integer> ambitosDe(String id) {
         List<Integer> ambitos = new ArrayList<>();
-        if (id == null || excede(id, MAX_ID)) {
+        if (id == null) {
             return ambitos;
         }
         String c = clave(id);
@@ -51,7 +45,7 @@ public class TablaSimbolos {
 
     /** Procedimiento insertarVariable. */
     public boolean insertarVariable(String id, String tipo, String clase, int ambito, int linea) {
-        if (id == null || excede(id, MAX_ID) || excede(tipo, MAX_TIPO) || excede(clase, MAX_CLASE)) {
+        if (id == null) {
             return false;
         }
         agregar(new Simbolo(id, tipo, clase, ambito, linea));
@@ -61,8 +55,7 @@ public class TablaSimbolos {
     /** Procedimiento insertarParametro: inserta el parámetro y suma 1 a numero_parametros de las filas de la función. */
     public boolean insertarParametro(String id, String tipo, String clase, int ambito, String perteneceFuncion,
             int numeroParametros, int linea) {
-        if (id == null || excede(id, MAX_ID) || excede(tipo, MAX_TIPO) || excede(clase, MAX_CLASE)
-                || excede(perteneceFuncion, MAX_PERTENECE)) {
+        if (id == null) {
             return false;
         }
         Simbolo parametro = new Simbolo(id, tipo, clase, ambito, linea);
@@ -77,9 +70,6 @@ public class TablaSimbolos {
 
     /** Procedimiento aumentarArreglo: todas las filas con ese id pasan a ser Arreglo. */
     public boolean aumentarArreglo(String id, String tamanoArreglo, int dimensionArreglo) {
-        if (excede(id, MAX_ID) || excede(tamanoArreglo, MAX_TAMANO)) {
-            return false;
-        }
         for (Simbolo fila : filasCon(id)) {
             fila.setTamaño_arreglo(tamanoArreglo);
             fila.setDimension_arreglo(dimensionArreglo);
@@ -90,9 +80,6 @@ public class TablaSimbolos {
 
     /** Procedimiento actualizarAmbitoFuncion. */
     public boolean actualizarAmbitoFuncion(String id, String perteneceFuncion) {
-        if (excede(id, MAX_ID) || excede(perteneceFuncion, MAX_PERTENECE)) {
-            return false;
-        }
         for (Simbolo fila : filasCon(id)) {
             fila.setPertenece_funcion(perteneceFuncion);
         }
@@ -101,9 +88,6 @@ public class TablaSimbolos {
 
     /** Procedimiento asignarRegistro: solo la fila con ese id en ese ámbito. */
     public boolean asignarRegistro(String id, int ambito, String registro) {
-        if (excede(id, MAX_ID) || excede(registro, MAX_PERTENECE)) {
-            return false;
-        }
         for (Simbolo fila : filasCon(id)) {
             if (fila.getAmbito() == ambito) {
                 fila.setPertenece_funcion(registro);

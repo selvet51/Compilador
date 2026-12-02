@@ -1,6 +1,6 @@
 # Riesgos fuera de la lógica semántica
 
-Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Los casos 01 a 13, 19, 20 y 23 ya están corregidos (igual que Meza). En los casos 14 a 18, 21 y 22, a Meza le sale lo mismo que a nosotros, así que se dejaron así. Los demás todavía no se corrigen, porque primero hay que ver si los compañeros también los tienen.
+Situaciones que **ninguna prueba anterior cubría** y que pueden hacer fallar el compilador si vienen en el examen del profesor, del mismo estilo que el `\` dentro de las cadenas. Los casos 01 a 13, 19, 20 y 23 a 38 ya están corregidos (igual que Meza). En los casos 14 a 18, 21 y 22, a Meza le sale lo mismo que a nosotros, así que se dejaron así. Los demás todavía no se corrigen, porque primero hay que ver si los compañeros también los tienen.
 
 Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, salvo el caso que se prueba, y en el encabezado dice qué debería salir. Si un compilador truena o da algo raro con un archivo, la causa es ese caso.
 
@@ -35,21 +35,21 @@ Cada caso tiene su propio `.txt`. Cada archivo es un programa chico y correcto, 
 | 21 | `21_falta_llave_final.txt` | Error en la línea 0 | Igual | |
 | 22 | `22_comentario_sin_cerrar_al_final.txt` | 514 en la línea 16 (no existe) | Igual | |
 | 23 | `23_mayusculas_y_acentos_en_ids.txt` | Corregido: distingue mayúsculas y acentos; solo 540 para `#DCONT` (línea 17) | 545 para `#DCONT` (línea 17) | |
-| 24 | `24_identificador_de_mas_de_50_caracteres.txt` | Declaración perdida sin aviso, 540 al usarlo | | |
-| 25 | `25_if_condicion_incompleta.txt` | **Truena** | | |
-| 26 | `26_if_condicion_vacia.txt` | **Truena** | | |
-| 27 | `27_while_condicion_incompleta.txt` | **Truena** | | |
-| 28 | `28_while_condicion_vacia.txt` | **Truena** | | |
-| 29 | `29_console_log_vacio.txt` | **Truena** | | |
-| 30 | `30_console_read_vacio.txt` | **Truena** | | |
-| 31 | `31_console_log_incompleto.txt` | **Truena** | | |
-| 32 | `32_case_sin_valor.txt` | **Truena** | | |
-| 33 | `33_return_vacio_en_funcion.txt` | **Truena** | | |
-| 34 | `34_return_incompleto.txt` | **Truena** | | |
-| 35 | `35_parametro_faltante_en_def.txt` | **0 errores** (se detiene sin avisar) | | |
-| 36 | `36_concat_con_un_parametro.txt` | **0 errores** (se detiene sin avisar) | | |
-| 37 | `37_negacion_sin_parentesis.txt` | **0 errores** (se detiene sin avisar) | | |
-| 38 | `38_condicion_incompleta_despues_de_asignacion.txt` | 555 falso en la línea anterior | | |
+| 24 | `24_identificador_de_mas_de_50_caracteres.txt` | Corregido: 0 errores (sin límite de largo) |  | |
+| 25 | `25_if_condicion_incompleta.txt` | Corregido: 517, 517 (línea 15) y 543 `;` (línea 16) | 512, 512 (línea 15) y SYNTAX `;` (línea 16) | |
+| 26 | `26_if_condicion_vacia.txt` | Corregido: 517, 517, 556 (línea 15) y 543 (línea 16) |  | |
+| 27 | `27_while_condicion_incompleta.txt` | Corregido: 517, 517, 556 (línea 15) y 543 (línea 16) | 513, 513, 1012 (línea 15) y SYNTAX (línea 16) | |
+| 28 | `28_while_condicion_vacia.txt` | Corregido: 517, 517, 556 (línea 15) y 543 (línea 16) |  | |
+| 29 | `29_console_log_vacio.txt` | Corregido: 517, 517 (línea 15) y 543 (línea 16) |  | |
+| 30 | `30_console_read_vacio.txt` | Corregido: 517, 517 (línea 15) y 543 (línea 16) | 512, 512 (línea 15) y SYNTAX (línea 16) | |
+| 31 | `31_console_log_incompleto.txt` | Corregido: 517, 517 (línea 15) y 543 (línea 16) |  | |
+| 32 | `32_case_sin_valor.txt` | Corregido: 517 (línea 16) y 543 `;` (línea 17) | 512 (línea 16) y SYNTAX `;` (línea 17) | |
+| 33 | `33_return_vacio_en_funcion.txt` | Corregido: varios 517 y 543 (línea 21) |  | |
+| 34 | `34_return_incompleto.txt` | Corregido: varios 517 y 543 (línea 20) |  | |
+| 35 | `35_parametro_faltante_en_def.txt` | Corregido: 543 (línea 12) |  | |
+| 36 | `36_concat_con_un_parametro.txt` | Corregido: 543 (línea 16) |  | |
+| 37 | `37_negacion_sin_parentesis.txt` | Corregido: 543 (línea 16) |  | |
+| 38 | `38_condicion_incompleta_despues_de_asignacion.txt` | Corregido: 517, 517 (línea 16) y 543 (línea 17), sin 555 |  | |
 | 39 | `39_menos_unario_en_variable.txt` | 4 errores 519 (es de la gramática) | | |
 
 ---
@@ -217,6 +217,8 @@ También el caso 19 da su error de sintaxis en la línea 0.
 
 **Arreglo propuesto:** ampliar la columna, por ejemplo a `VARCHAR(255)`, en el SQL y en `TablaSimbolos.MAX_ID`, o reportar un error en la declaración.
 
+**Corregido:** `TablaSimbolos` ya no tiene límite de largo, y en `resources/23130417.sql` las columnas `id`, `tamaño_arreglo` y `pertenece_funcion` (y los parámetros de los procedimientos) son `VARCHAR(255)`. Si la base de datos ya existía con las columnas viejas, `ConexionDB` las amplía sola con un `ALTER TABLE` la primera vez que guarda. El caso da 0 errores, y la hoja de un arreglo de 7 dimensiones queda completa.
+
 **Nota:** `pertenece_funcion` también es `VARCHAR(50)`, y `tamaño_arreglo` es `VARCHAR(20)`. Con un arreglo de muchas dimensiones, como `#DM[10,10,10,10,10,10,10]`, la hoja *Tabla de Símbolos* se queda con lo último que cupo: Tarr = `10, 10, 10, 10, 10` y DimArr = 5, en vez de 7. La semántica no se afecta (la revisión de índices usa otra estructura), pero la hoja queda mal.
 
 ---
@@ -254,6 +256,12 @@ En el 33 y el 34 la asignación nunca se ha hecho aún, porque las `def` van ant
 
 **Arreglo propuesto:** que `verificarAsignacion`, y en general el cierre de una expresión, solo se ejecute si la expresión que se cierra es de verdad una asignación. Por ejemplo, limpiar `tokenAsignado = null` al terminar cada asignación y no hacer nada si está en `null`. También se puede proteger cada acción semántica con un `try/catch`, para que un fallo en una acción no tire toda la compilación.
 
+**Corregido (como Meza, con sus Excel de los casos 25, 27, 30 y 32):** la recuperación de errores salta el `)` y el `{` (517, igual que los 512/513 de Meza) y toma la instrucción de la línea siguiente como parte de la expresión. Por ejemplo, `if (#Dx > ) { #Dy = 3;` queda como `if (#Dx > #Dy = 3`. Ahora:
+- **Asignación dentro de una expresión:** `#Dy = 3` se procesa como asignación a `#Dy` (cuádruplo `= #Dy 3`), y `#Dy` vuelve a la expresión de afuera como operando (`> #Dx #Dy TBoolean1`, `JF TBoolean1 if-E1`). Dentro de una condición o un case, igual que en Meza, no tiene fila en Semántica 1 ni regla 1020. Dentro de los argumentos de Console sí la tiene.
+- **Error 543:** al llegar el `;` donde se esperaba `)` sale *"Se esperaba ')' pero se encontró ';'."* (el SYNTAX de Meza) y el análisis se detiene.
+- **Corte del código intermedio:** como en Meza, los errores de sintaxis de los que el análisis se recupera (517, 533...) ya no lo cortan; lo cortan los de ámbito y semántica. En el 27, el 556 (el 1012 de Meza) lo corta antes del JF, igual que en Meza.
+- **Hojas iguales a Meza** en los casos 25, 27, 30 y 32: Errores (con nuestro catálogo), Ámbito, Semántica 1, Semántica 2-Total, Cuadruplo y Cont-CI.
+
 **Notas:**
 - `do { } while ();` y `#Dx = ;` **no** truenan.
 - La búsqueda automática encontró estos casos al quitar un número de un `return`, y al quitar el argumento de un `Console.log` de una de las pruebas de los compañeros.
@@ -277,6 +285,8 @@ En el 37, la gramática solo acepta el `!` con paréntesis, `!(¡f)`. Pasa lo mi
 **Qué debería pasar:** al menos un error de sintaxis en esa línea.
 
 **Arreglo propuesto:** en el error de fuerza bruta, agregar un error de sintaxis antes de detenerse, con el token actual y su línea. Falta decidir qué número de error usar: el de la fila del terminal esperado, o uno genérico del catálogo, según lo que hagan los compañeros.
+
+**Corregido (como Meza):** el error de fuerza bruta ahora agrega el error **543** (nuevo en el catálogo, tipo Sintáxis), con el token encontrado como lexema y la descripción *"Se esperaba 'X' pero se encontró 'Y'."*, igual que el SYNTAX de Meza.
 
 ---
 

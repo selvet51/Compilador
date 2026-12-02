@@ -3,14 +3,14 @@ USE A23130417;
 
 CREATE TABLE simbolos(
 	id_tabla INT AUTO_INCREMENT PRIMARY KEY,
-	id VARCHAR(50) NOT NULL,
+	id VARCHAR(255) NOT NULL,
     tipo VARCHAR(15) NOT NULL,
     clase VARCHAR(30) NOT NULL,
     ambito INT NOT NULL,
-    tamaño_arreglo VARCHAR(20),
+    tamaño_arreglo VARCHAR(255),
     dimension_arreglo INT,
     numero_parametros INT,
-    pertenece_funcion VARCHAR(50),
+    pertenece_funcion VARCHAR(255),
     linea INT NOT NULL
 );
 
@@ -40,7 +40,7 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE insertarVariable(
-    IN p_id VARCHAR(50),
+    IN p_id VARCHAR(255),
     IN p_tipo VARCHAR(15),
     IN p_clase VARCHAR(30),
     IN p_ambito INT,
@@ -71,8 +71,8 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE aumentarArreglo(
-    IN p_id VARCHAR(50),
-    IN p_tamaño_arreglo VARCHAR(20),
+    IN p_id VARCHAR(255),
+    IN p_tamaño_arreglo VARCHAR(255),
     IN p_dimension_arreglo INT
 )
 BEGIN
@@ -88,11 +88,11 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE insertarParametro(
-    IN p_id VARCHAR(50),
+    IN p_id VARCHAR(255),
     IN p_tipo VARCHAR(15),
     IN p_clase VARCHAR(30),
     IN p_ambito INT,
-    IN p_pertenece_funcion VARCHAR(50),
+    IN p_pertenece_funcion VARCHAR(255),
     IN p_numero_parametros INT,
     IN p_linea INT
 )
@@ -110,8 +110,8 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE actualizarAmbitoFuncion(
-    IN p_id VARCHAR(50),
-    IN p_pertenece_funcion VARCHAR(50)
+    IN p_id VARCHAR(255),
+    IN p_pertenece_funcion VARCHAR(255)
 )
 BEGIN
     UPDATE simbolos SET pertenece_funcion = p_pertenece_funcion WHERE id = p_id;
@@ -127,7 +127,7 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE verificarSimbolo(
-    IN p_id VARCHAR(50)
+    IN p_id VARCHAR(255)
 )
 BEGIN
     SELECT ambito FROM simbolos WHERE id = p_id;
@@ -145,7 +145,7 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE buscarPorId(
-    IN p_id VARCHAR(50)
+    IN p_id VARCHAR(255)
 )
 BEGIN
     SELECT ambito FROM simbolos WHERE id = p_id;
@@ -226,9 +226,9 @@ DELIMITER ;
 DELIMITER //
 
 CREATE PROCEDURE asignarRegistro(
-    IN p_id VARCHAR(50),
+    IN p_id VARCHAR(255),
     IN p_ambito INT,
-    IN p_registro VARCHAR(50)
+    IN p_registro VARCHAR(255)
 )
 BEGIN
     UPDATE simbolos SET pertenece_funcion = p_registro WHERE id = p_id AND ambito = p_ambito;

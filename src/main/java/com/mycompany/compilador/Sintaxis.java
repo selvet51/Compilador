@@ -321,6 +321,17 @@ public class Sintaxis {
     private boolean enLadoDerecho;
     // Destino de la asignación cuando es un elemento de arreglo: "#DL[#Di]" (null = el id solo).
     private String destinoSemantica;
+    // Asignaciones dentro de una expresión (por ejemplo "if (#Dx > #Dy = 3)", que sale al recuperarse de un
+    // error): estado de la expresión de afuera, que se restaura al terminar la asignación de adentro.
+    private Stack<AsignacionExterna> pilaAsignacionesExternas = new Stack<>();
+
+    private static class AsignacionExterna {
+        Stack<Token> operandos, operadores;
+        int[] temporales;
+        boolean ladoDerecho;
+        Token asignado, igual;
+        String destinoCI, destinoSemantica;
+    }
     // Operando original (id del arreglo o de la función) que el código intermedio cambió por un temporal.
     private Map<Token, Token> originalesCI = new IdentityHashMap<>();
     // Temporales que salen de una operación, función predefinida o ! / ~ (en "Asignaciones" se escribe su tipo).
@@ -525,6 +536,7 @@ public class Sintaxis {
         tokensPendientes = listaTokens;
         posicionToken = 0;
         pilaSintactica.clear();
+        pilaAsignacionesExternas.clear();
         pilaSintactica.push(-999);
         pilaSintactica.push(1);
 
@@ -569,7 +581,11 @@ public class Sintaxis {
                     noTokenActual = -60;
                 }
                 if(topePila != noTokenActual){
-                    detenida = true; // error de fuerza bruta
+                    // Error de fuerza bruta: como en el compilador de Meza ("Se esperaba ')' pero se encontró ';'"),
+                    // se reporta y el análisis se detiene.
+                    listaErrores.add(new Error(543, tokenActual.getLinea(), tokenActual.getLexema(), TipoError.SINTÁXIS,
+                            "Se esperaba '" + textoTerminal(topePila) + "' pero se encontró '" + tokenActual.getLexema() + "'."));
+                    detenida = true;
                     break;
                 }
                 if(topePila == -999){
@@ -578,6 +594,16 @@ public class Sintaxis {
                 registrarToken(tokenActual);
                 pilaSintactica.pop();
                 posicionToken++;
+            }
+        }
+
+        if(detenida){
+            // El análisis se detuvo dentro de un switch: los case que ya se leyeron también se revisan (regla 1061),
+            // como en el compilador de Meza, que revisa cada case al leerlo.
+            for(Contexto contexto: new ArrayList<>(pilaContextos)){
+                if(contexto.tipo == Contexto.SWITCH){
+                    verificarSwitch(contexto);
+                }
             }
         }
 
@@ -605,6 +631,37 @@ public class Sintaxis {
     /** Si el análisis se detuvo antes de terminar (error de fuerza bruta o se acabaron los tokens). */
     public boolean isDetenida() {
         return detenida;
+    }
+
+    /** Símbolos de la gramática (índice = -token), para el error 543. */
+    private static final String[] TEXTO_SIMBOLO = new String[51];
+    static {
+        String[][] simbolos = {{"1", "++"}, {"2", "--"}, {"3", "~"}, {"4", "|"}, {"5", "&"}, {"6", "^"}, {"7", ","},
+            {"9", ";"}, {"10", ":"}, {"11", "+"}, {"12", "-"}, {"13", "*"}, {"14", "/"}, {"15", "%"}, {"17", "<<"},
+            {"18", ">>"}, {"19", ">>>"}, {"20", "<"}, {"21", ">"}, {"22", "<="}, {"23", ">="}, {"24", "=="}, {"25", "!="},
+            {"29", "!"}, {"30", "&&"}, {"31", "||"}, {"32", "?"}, {"33", "="}, {"34", "+="}, {"35", "-="}, {"36", "*="},
+            {"37", "/="}, {"45", "{"}, {"46", "}"}, {"47", "["}, {"48", "]"}, {"49", "("}, {"50", ")"}};
+        for(String[] simbolo: simbolos){
+            TEXTO_SIMBOLO[Integer.parseInt(simbolo[0])] = simbolo[1];
+        }
+    }
+
+    /** Texto de un terminal de la gramática para el mensaje del error 543. */
+    private static String textoTerminal(int terminal) {
+        if(terminal == -999){
+            return "fin de archivo";
+        }
+        if(terminal == -60 || terminal == -109){
+            return "id";
+        }
+        if(terminal <= -53 && terminal >= -59){
+            return "constante";
+        }
+        if(-terminal < TEXTO_SIMBOLO.length && TEXTO_SIMBOLO[-terminal] != null){
+            return TEXTO_SIMBOLO[-terminal];
+        }
+        String palabra = Lexico.palabraDeToken(terminal);
+        return palabra != null ? palabra : String.valueOf(terminal);
     }
 
     /** Columna del token en la matriz sintáctica; 0 si la gramática no tiene ese token. */
@@ -754,7 +811,7 @@ public class Sintaxis {
             case 813: //DESACTIVAR ZONA DE INFIJO A POSTFIJO
                 insertandoPrefijo = false;
                 enLadoDerecho = false;
-                if(!pilaOperandos.isEmpty()){
+                if(!pilaOperandos.isEmpty() && tokenAsignado != null){
                     Token resultado = pilaOperandos.pop();
                     verificarAsignacion(resultado);
                     emitirAsignacion(resultado);
@@ -763,6 +820,22 @@ public class Sintaxis {
                 destinoSemantica = null;
                 pilaOperandos.clear();
                 pilaOperadores.clear();
+                if(!pilaAsignacionesExternas.isEmpty()){
+                    // Termina una asignación de dentro de una expresión: se sigue con la expresión de afuera.
+                    AsignacionExterna externa = pilaAsignacionesExternas.pop();
+                    pilaOperandos = externa.operandos;
+                    pilaOperadores = externa.operadores;
+                    if(tokenAsignado != null){
+                        pilaOperandos.push(tokenAsignado);
+                    }
+                    insertandoPrefijo = true;
+                    enLadoDerecho = externa.ladoDerecho;
+                    temporalesAsignacion = externa.temporales;
+                    tokenAsignado = externa.asignado;
+                    tokenIgual = externa.igual;
+                    destinoCI = externa.destinoCI;
+                    destinoSemantica = externa.destinoSemantica;
+                }
                 break;
             case 814: { //INSERTAR OPERANDO A PILA PREFIJO
                 // Un signo (-2.5) no es operando: la constante se mete con su signo en 864/865.
@@ -786,6 +859,25 @@ public class Sintaxis {
                 }
                 break;
             case 817: //CAPTURAR TOKEN DE ASIGNACIÓN
+                if(insertandoPrefijo && !pilaOperandos.isEmpty()){
+                    // Asignación dentro de una expresión: como en el compilador de Meza, el id de antes del "="
+                    // recibe el valor, y al terminar vuelve a la expresión de afuera como operando.
+                    AsignacionExterna externa = new AsignacionExterna();
+                    externa.asignado = tokenAsignado;
+                    externa.igual = tokenIgual;
+                    externa.temporales = temporalesAsignacion;
+                    externa.ladoDerecho = enLadoDerecho;
+                    externa.destinoCI = destinoCI;
+                    externa.destinoSemantica = destinoSemantica;
+                    tokenAsignado = pilaOperandos.pop();
+                    externa.operandos = pilaOperandos;
+                    externa.operadores = pilaOperadores;
+                    pilaAsignacionesExternas.push(externa);
+                    pilaOperandos = new Stack<>();
+                    pilaOperadores = new Stack<>();
+                    destinoCI = null;
+                    destinoSemantica = null;
+                }
                 tokenIgual = tokenActual;
                 break;
             case 818: //INSERTAR ID DE REGISTRO
@@ -1309,6 +1401,18 @@ public class Sintaxis {
      * En asignaciones compuestas se evalúa como x = x op expresión.
      */
     private void verificarAsignacion(Token resultado) {
+        if(tokenAsignado == null){
+            return; // no debería pasar; mejor no tronar
+        }
+        if(!pilaAsignacionesExternas.isEmpty() && (enContexto(Contexto.CONDICION) || enContexto(Contexto.SWITCH))){
+            // Asignación dentro de una condición o de un case: como en el compilador de Meza, no tiene fila en
+            // Semántica 1 ni regla 1020 (solo genera su cuádruplo), pero sí se revisa que el id pueda recibir un
+            // valor (1090). Dentro de los argumentos de Console sí cuenta como una asignación normal.
+            String clase = claseDeSimbolo(tokenAsignado.getLexema());
+            boolean recibe = clase == null || clase.equals("Variable") || clase.equals("Parametro") || clase.equals("Arreglo");
+            agregarResultado(tokenAsignado.getLinea(), 9, 1090, DESC_1090, recibe, tokenAsignado.getLexema(), 570, "id");
+            return;
+        }
         int tipoVariable = Compatibilidad.tipoDeToken(tokenAsignado.getNumeroToken());
         int tipoValor = Compatibilidad.tipoDeToken(resultado.getNumeroToken());
         int tipoResultado = tipoValor;
@@ -2034,11 +2138,17 @@ public class Sintaxis {
     // ===================== CÓDIGO INTERMEDIO =====================
 
     /**
-     * Si ya no se genera código intermedio: hay algún error sintáctico, de ámbito o semántico. Los errores léxicos
-     * no cortan (como en el compilador de Meza); si rompen la sintaxis, corta el error de sintaxis.
+     * Si ya no se genera código intermedio: hay algún error de ámbito o semántico. Como en el compilador de Meza,
+     * los errores léxicos y los de sintaxis de los que el análisis se recupera (517, 533...) no cortan; un error
+     * de sintaxis que detiene el análisis termina todo de todos modos.
      */
     private boolean codigoCortado() {
-        return !listaErrores.isEmpty();
+        for(Error error: listaErrores){
+            if(!error.getTipoError().equals("Sintáxis")){
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

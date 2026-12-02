@@ -57,6 +57,7 @@ public class Error {
                         case 540: descripcion = "No se ha encontrado el símbolo declarado."; break;
                         case 541: descripcion = "El símbolo no se encuentra dentro del ámbito correspondiente."; break;
                         case 542: descripcion = "El símbolo ya estaba declarado anteriormente."; break;
+                        case 543: descripcion = "Se esperaba otro símbolo."; break;
                         case 547: descripcion = "Tipos incompatibles en la suma."; break;
                         case 548: descripcion = "Tipos incompatibles en la resta."; break;
                         case 549: descripcion = "Tipos incompatibles en la multiplicación."; break;
@@ -104,6 +105,12 @@ public class Error {
 		this.linea = linea;
 		this.lexema = lexema;
 		this.tipoError = tipoError;
+	}
+
+	/** Error con una descripción propia (543: "Se esperaba ')' pero se encontró ';'."). */
+	public Error(int numeroError, int linea, String lexema, TipoError tipoError, String descripcion) {
+		this(numeroError, linea, lexema, tipoError);
+		this.descripcion = descripcion;
 	}
 
 	public int getNumeroError() {

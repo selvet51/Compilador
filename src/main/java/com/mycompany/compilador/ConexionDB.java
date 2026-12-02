@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,14 @@ public class ConexionDB {
     private static final String INSERTAR = "INSERT INTO simbolos(id, tipo, clase, ambito, tamaño_arreglo, "
             + "dimension_arreglo, numero_parametros, pertenece_funcion, linea) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
+    /**
+     * Amplía las columnas de texto si la tabla se creó con un script viejo (VARCHAR(50) y VARCHAR(20)): sin esto,
+     * un id de más de 50 caracteres haría fallar todo el guardado. Es idempotente; se intenta una vez por ejecución.
+     */
+    private static final String AMPLIAR = "ALTER TABLE simbolos MODIFY id VARCHAR(255) NOT NULL, "
+            + "MODIFY tamaño_arreglo VARCHAR(255), MODIFY pertenece_funcion VARCHAR(255)";
+    private static boolean columnasAmpliadas;
+
     /** Un solo hilo: los guardados se hacen en orden. El hilo termina solo cuando no hay trabajo. */
     private static final ExecutorService GUARDADO = new ThreadPoolExecutor(0, 1, 1, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>(), tarea -> {
@@ -47,6 +56,14 @@ public class ConexionDB {
     /** Reemplaza el contenido de la tabla simbolos por estos símbolos, en una sola transacción. */
     public static void guardar(List<Simbolo> simbolos) {
         try (Connection conn = DriverManager.getConnection(URL, USUARIO, CONTRASENA)) {
+            if (!columnasAmpliadas) {
+                columnasAmpliadas = true;
+                try (Statement ampliar = conn.createStatement()) {
+                    ampliar.execute(AMPLIAR);
+                } catch (SQLException e) {
+                    System.err.println("No se pudieron ampliar las columnas de la tabla simbolos: " + e.getMessage());
+                }
+            }
             conn.setAutoCommit(false);
             try (CallableStatement borrar = conn.prepareCall("{CALL borrarTodo()}");
                     PreparedStatement insertar = conn.prepareStatement(INSERTAR)) {
