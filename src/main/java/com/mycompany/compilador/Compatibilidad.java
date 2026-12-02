@@ -82,9 +82,9 @@ public class Compatibilidad {
             case -20: case -21: case -22: case -23:
                 return REL;                                            // <, >, <=, >=
             case -24: case -25: return REL2;                           // ==, !=
-            case -30: case -31: case -4: case -5: return LOG;          // &&, ||, |, &
-            case -15: case -6: case -72:
-            case -17: case -18: case -19: return RESTO;                // %, ^, #, <<, >>, >>>
+            case -30: case -31: case -4: case -5: case -72: return LOG; // &&, ||, |, &, # (xor lógico)
+            case -15: case -6:
+            case -17: case -18: case -19: return RESTO;                // %, ^, <<, >>, >>>
             default: return -1;
         }
     }

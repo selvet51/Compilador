@@ -2653,10 +2653,7 @@ public class Sintaxis {
         int tabla = Compatibilidad.tablaDeOperador(operador.getNumeroToken());
         int tipo = Compatibilidad.VARIANT;
 
-        if(operador.getNumeroToken() == -72 && Compatibilidad.tipoDeToken(izquierdo.getNumeroToken()) == 7
-                && Compatibilidad.tipoDeToken(derecho.getNumeroToken()) == 7){
-            tipo = 7; // # entre booleanos da booleano, igual que & y |
-        }else if(tabla >= 0){
+        if(tabla >= 0){
             int valor = compatibilidad.consultar(tabla,
                     Compatibilidad.tipoDeToken(izquierdo.getNumeroToken()),
                     Compatibilidad.tipoDeToken(derecho.getNumeroToken()));
