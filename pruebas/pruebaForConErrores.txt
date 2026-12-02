@@ -1,0 +1,162 @@
+// =====================================================================
+// PRUEBA FOR CON ERRORES: ambito de la variable del for e inicializacion
+// =====================================================================
+// Cada linea con error lleva al final un comentario con lo esperado. Las lineas sin comentario
+// son correctas.
+//
+// Regla de ambito que se prueba: el for clasico declara su variable de control en el ambito del for.
+// Esa variable NO existe antes del for ni despues de que termina, ni en otro for "hermano".
+// Ojo: si la variable estaba declarada afuera, despues del for se sigue viendo la de afuera.
+//
+// Reglas de Semantica 2 del for: 1080 (tiene inicializacion), 1081 (comparacion logica),
+// 1082 (incremento sobre id entero), 1083 (for de cadena: variable Dec), 1084 (for de arreglo:
+// variable del mismo tipo que el arreglo).
+// =====================================================================
+var #Dx, #Dy, #Dz, $r, @c, ¡f;
+var #DL[5], @SL[3], $RL[2];
+
+// ---------------------------------------------------------------------
+// DEFS
+// ---------------------------------------------------------------------
+def #DConFor(#Dn)
+var #Dres;
+main(){
+    #Dres = 0;
+    for (#Dinterno = 0; #Dinterno < #Dn; ++#Dinterno) {
+        #Dres = #Dres + #Dinterno;
+    };
+    #Dres = #Dres + #Dinterno;                         // AMBITO: #Dinterno ya no existe (termino el for)
+    return #Dres;
+};
+
+def #DAnidado(#Dm)
+var #Dsuma;
+main(){
+    #Dsuma = 0;
+    for (#Dext = 0; #Dext < #Dm; ++#Dext) {
+        for (#Dint = 0; #Dint < #Dext; ++#Dint) {
+            #Dsuma = #Dsuma + #Dint;
+        };
+        #Dsuma = #Dsuma + #Dint;                       // AMBITO: #Dint es del for interno, que ya termino
+    };
+    return #Dsuma;
+};
+
+def Proc1(@Msg)
+main(){
+    for (#Dk = 0; #Dk < STRLEN(@Msg); ++#Dk) {
+        Console.log(chr(#Dk));
+    };
+    for (#Dk2 = 0; #Dk2 < 3; #Dk2 += #Dnodecl) {       // AMBITO: #Dnodecl no declarada (incremento)
+        Console.log(@Msg);
+    };
+};
+
+// ---------------------------------------------------------------------
+// MAIN
+// ---------------------------------------------------------------------
+main(){
+    #Dx = 1;
+    $r = 2.5;
+    @c = "hola";
+    ¡f = true;
+
+    // =================================================================
+    // AMBITO: la variable del for solo existe dentro del for
+    // =================================================================
+    for (#Di = 0; #Di < 5; ++#Di) {
+        #Dy = #Di;
+    };
+    #Dy = #Di;                                          // AMBITO: #Di solo existia dentro del for anterior
+    ++#Di;                                              // AMBITO: #Di fuera de su for
+
+    for (#Dj = 0; #Dj < 3; ++#Dj) {
+        #Dy = #Dj;
+    };
+    for (#Dw = 0; #Dw < 3; ++#Dw) {
+        #Dy = #Dj;                                      // AMBITO: #Dj es del for hermano anterior
+    };
+    for (#Dw2 = #Dj; #Dw2 < 3; ++#Dw2) {                // AMBITO: #Dj en el valor inicial de otro for
+        #Dy = #Dw2;
+    };
+
+    // la variable estaba declarada afuera: despues del for se sigue viendo la de afuera (sin error)
+    for (#Dx = 0; #Dx < 3; ++#Dx) {
+        #Dy = #Dx;
+    };
+    #Dy = #Dx;
+
+    // ids sin declarar en las partes del for (estos no los declara el for)
+    for (#Da = #Dnoexiste; #Da < 3; ++#Da) {            // AMBITO: #Dnoexiste no declarada (valor inicial)
+        #Dy = #Da;
+    };
+    for (#Db = 0; #Db < #Dlimite; ++#Db) {              // AMBITO: #Dlimite no declarada (condicion)
+        #Dy = #Db;
+    };
+    for (#Dc = 0; #Dc < 3; ++#Dotra) {                  // AMBITO: #Dotra no declarada (incremento)
+        #Dy = #Dc;
+    };
+    for (#Dd = 0; #Dd < 3; ++#Dd) {
+        #Dy = #Dd + #Dfantasma;                         // AMBITO: #Dfantasma no declarada (cuerpo)
+    };
+    for (#Delem : #DNoArreglo) {                        // AMBITO: #DNoArreglo no declarado (for-each)
+        #Dy = #Delem;
+    };
+
+    // variables de los for de una def no se ven desde main
+    #Dy = #Dinterno;                                    // AMBITO: #Dinterno es del for de #DConFor
+    #Dy = #Dres;                                        // AMBITO: #Dres es local de #DConFor
+
+    // =================================================================
+    // SEMANTICA 2: regla 1080 (el for debe tener inicializacion)
+    // =================================================================
+    for (#Dz; #Dz < 3; ++#Dz) {                         // SEM2 1080: el for no tiene inicializacion
+        #Dy = #Dz;
+    };
+
+    // =================================================================
+    // SEMANTICA 2: regla 1081 (la comparacion debe ser logica)
+    // =================================================================
+    for (#De = 0; #De + 1; ++#De) {                     // SEM2 1081: la comparacion es Dec
+        #Dy = #De;
+    };
+    for (#Df = 0; @c; ++#Df) {                          // SEM2 1081: la comparacion es Cadena
+        #Dy = #Df;
+    };
+
+    // =================================================================
+    // SEMANTICA 2: regla 1082 (el incremento debe ser sobre un id entero)
+    // =================================================================
+    for (#Dg = 0; #Dg < 3; ++$r) {                      // SEM2 1082: ++ sobre Real (y 1070 por ++ sobre Real)
+        #Dy = #Dg;
+    };
+    for (#Dh = 0; #Dh < 3; @c += "a") {                 // SEM2 1082: el incremento es sobre una Cadena
+        #Dy = #Dh;
+    };
+
+    // =================================================================
+    // SEMANTICA 2: reglas 1083 y 1084 (for-each)
+    // =================================================================
+    for ($letra : @c) {                                 // SEM2 1083: for de cadena con variable Real
+        $r = $letra;
+    };
+    for (@txt : #DL) {                                  // SEM2 1084: variable Cadena en arreglo Dec
+        @c = @txt;
+    };
+    for ($rr : @SL) {                                   // SEM2 1084: variable Real en arreglo Cadena
+        $r = $rr;
+    };
+
+    // =================================================================
+    // COMBINADOS: for anidado con error en el interno
+    // =================================================================
+    for (#Dp = 0; #Dp < 3; ++#Dp) {
+        for (#Dq = #Dp; #Dq + #Dp; ++#Dq) {             // SEM2 1081: la comparacion del for interno es Dec
+            #Dy = #Dq;
+        };
+        #Dy = #Dq;                                      // AMBITO: #Dq es del for interno, que ya termino
+    };
+
+    #Dy = #DConFor(3) + #DAnidado(2);
+    Proc1("x");
+}

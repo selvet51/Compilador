@@ -1,0 +1,242 @@
+// =====================================================================
+// PRUEBA FOR SIN ERRORES: el for declara su variable de control
+// =====================================================================
+// Ningun caso debe dar error (ni de ambito ni semantico).
+//
+// Regla que se prueba: el for clasico, for (#Dv = valor; cond; inc), DECLARA su variable de control en
+// el ambito del for, aunque no este declarada afuera (y aunque si lo este: se vuelve a declarar en el
+// ambito del for, sin error de redeclaracion). Esa variable se puede usar en la condicion, en el
+// incremento y en el cuerpo del for, y en los for anidados dentro de el.
+// El for-each, for (#Dv : arreglo), declara su variable solo si no existe.
+//
+// Revisar en la Tabla de Simbolos y en la hoja Ambito que cada for clasico tenga su variable en su
+// propio ambito.
+// =====================================================================
+var #Dx, #Dy, #Dz, #Dk, $r, ¿e, @c, ¡f;
+var #DL[5], #DM[3,3], @SL[3], $RL[2], ¡LL[2];
+
+// ---------------------------------------------------------------------
+// DEFS con for
+// ---------------------------------------------------------------------
+
+// ---- for con variable sin declarar dentro de una funcion
+def #DSumaHasta(#Dn)
+var #Dacum;
+main(){
+    #Dacum = 0;
+    for (#Dpaso = 1; #Dpaso <= #Dn; ++#Dpaso) {          // #Dpaso no esta declarada: la declara el for
+        #Dacum = #Dacum + #Dpaso;
+    };
+    return #Dacum;
+};
+
+// ---- for cuya variable de control es una local ya declarada (se redeclara en el ambito del for)
+def #DCuenta(@Txt)
+var #Di, #Dtotal;
+main(){
+    #Di = 100;
+    #Dtotal = 0;
+    for (#Di = 0; #Di < STRLEN(@Txt); ++#Di) {
+        #Dtotal = #Dtotal + #Di;
+    };
+    return #Dtotal + #Di;
+};
+
+// ---- for cuya variable de control es un parametro
+def #DBaja(#Dtope)
+main(){
+    for (#Dtope = #Dtope * 2; #Dtope > 0; --#Dtope) {
+        Console.log(#Dtope);
+    };
+    return #Dtope;
+};
+
+// ---- for en def anidadas: cada nivel usa variables de los niveles de arriba
+def #DExterna(#Da)
+var #Dlocal;
+def #DMedia(#Db)
+var #Dlocal2;
+def #DInterna(#Dc)
+main(){
+    for (#Dj3 = #Da; #Dj3 < #Db + #Dc; ++#Dj3) {         // #Dj3 la declara el for
+        #Dlocal2 = #Dlocal2 + #Dj3 + #Dlocal;
+    };
+    return #Dlocal2;
+};
+main(){
+    for (#Dj2 = 0; #Dj2 < #Db; ++#Dj2) {                // #Dj2 la declara el for
+        #Dlocal2 = #DInterna(#Dj2);
+    };
+    return #Dlocal2;
+};
+main(){
+    #Dlocal = 1;
+    for (#Dj1 = 0; #Dj1 < #Da; ++#Dj1) {                // #Dj1 la declara el for
+        #Dlocal = #Dlocal + #DMedia(#Dj1);
+    };
+    return #Dlocal;
+};
+
+// ---- procedimiento con for anidados y for-each
+def Recorre(#Dveces)
+main(){
+    for (#Dfila = 0; #Dfila < 3; ++#Dfila) {
+        for (#Dcol = 0; #Dcol < 3; ++#Dcol) {
+            #DM[#Dfila, #Dcol] = #Dfila * #Dcol + #Dveces;
+        };
+    };
+    for (#Delem : #DL) {                                // #Delem no esta declarada: la declara el for-each
+        Console.log(#Delem);
+    };
+};
+
+// ---------------------------------------------------------------------
+// MAIN
+// ---------------------------------------------------------------------
+main(){
+    #Dx = 1;
+    #Dy = 2;
+    @c = "hola";
+    $r = 2.5;
+    ¡f = true;
+
+    // ---- 1. Variable de control sin declarar, usada en condicion, incremento y cuerpo
+    for (#Di = 0; #Di < 5; ++#Di) {
+        #DL[#Di] = #Di * 2;
+        #Dx = #Dx + #Di;
+    };
+
+    // ---- 2. La misma variable sin declarar en dos for seguidos (cada uno la declara en su ambito)
+    for (#Di = 0; #Di < 3; ++#Di) {
+        #Dy = #Dy + #Di;
+    };
+    for (#Di = 10; #Di > 0; --#Di) {
+        #Dy = #Dy - #Di;
+    };
+
+    // ---- 3. Distintas formas de incremento
+    for (#Dpaso2 = 0; #Dpaso2 < 20; #Dpaso2 += 2) {
+        #Dz = #Dpaso2;
+    };
+    for (#Dpaso3 = 20; #Dpaso3 > 0; #Dpaso3 -= 5) {
+        #Dz = #Dz + #Dpaso3;
+    };
+    for (#Dpaso4 = 9; #Dpaso4 >= 0; --#Dpaso4) {
+        #Dz = #Dz * 1;
+    };
+
+    // ---- 4. For anidados: el interno usa la variable del externo
+    for (#Dfila = 0; #Dfila < 3; ++#Dfila) {
+        for (#Dcol = #Dfila; #Dcol < 3; ++#Dcol) {
+            #DM[#Dfila, #Dcol] = #Dfila + #Dcol;
+            for (#Dprof = #Dfila + #Dcol; #Dprof < 10; ++#Dprof) {
+                #Dk = #Dfila + #Dcol + #Dprof;
+            };
+        };
+    };
+
+    // ---- 5. La variable de control ya existe como global: el for la vuelve a declarar en su ambito
+    for (#Dx = 0; #Dx < 4; ++#Dx) {
+        #Dy = #Dx;
+    };
+    for (#Dk = #Dx; #Dk < #Dx + 4; ++#Dk) {
+        #Dz = #Dk;
+    };
+
+    // ---- 6. Inicializacion con expresiones: llamadas, predefinidas, arreglos y la variable de otro for
+    for (#Da1 = #DSumaHasta(3); #Da1 < 50; ++#Da1) {
+        #Dz = #Da1;
+    };
+    for (#Da2 = STRLEN(@c); #Da2 < 10; ++#Da2) {
+        #Dz = #Da2;
+    };
+    for (#Da3 = #DL[2] + #DM[1, 1]; #Da3 < 100; #Da3 += 10) {
+        #Dz = #Da3;
+    };
+    for (#Da4 = POW(2, 3); #Da4 > inc(0); --#Da4) {
+        for (#Da5 = #Da4; #Da5 < #Da4 + 2; ++#Da5) {
+            #Dz = #Da5 + #Da4;
+        };
+    };
+
+    // ---- 7. Estructuras dentro del for y for dentro de estructuras
+    for (#Db1 = 0; #Db1 < 6; ++#Db1) {
+        if (#Db1 % 2 == 0) {
+            #Dx = #Db1;
+        } elseif (#Db1 == 3) {
+            #Dy = #Db1;
+        } else {
+            #Dz = #Db1;
+        };
+        while (#Dx < #Db1) {
+            ++#Dx;
+        };
+        switch (#Db1) {
+            case 1:
+                #Dk = 10;
+                break
+            case 2:
+                #Dk = 20;
+                break
+            default:
+                #Dk = #Db1;
+        };
+    };
+    if (¡f) {
+        for (#Db2 = 0; #Db2 < 2; ++#Db2) {
+            #Dx = #Db2;
+        };
+    } else {
+        for (#Db2 = 5; #Db2 > 2; --#Db2) {
+            #Dx = #Db2;
+        };
+    };
+    while (#Dx < 10) {
+        for (#Db3 = 0; #Db3 < #Dx; ++#Db3) {
+            #Dy = #Db3;
+        };
+        ++#Dx;
+    };
+    do {
+        for (#Db4 = #Dy; #Db4 < #Dy + 3; ++#Db4) {
+            #Dz = #Db4;
+        };
+        --#Dy;
+    } while (#Dy > 0);
+    switch (#Dk) {
+        case 1:
+            for (#Db5 = 0; #Db5 < 3; ++#Db5) {
+                #Dz = #Db5;
+            };
+            break
+        default:
+            #Dz = 0;
+    };
+
+    // ---- 8. For-each: con variable sin declarar (la declara) y con variable ya declarada
+    for (#Dvalor : #DL) {
+        #Dx = #Dvalor;
+    };
+    for (#Dy : #DL) {
+        #Dz = #Dy;
+    };
+    for (@texto : @SL) {
+        @c = concat(@c, @texto);
+    };
+    for ($real : $RL) {
+        $r = $r + $real;
+    };
+    for (¡bandera : ¡LL) {
+        ¡f = ¡bandera;
+    };
+    for (#Dletra : @c) {                                // for de cadena: la variable es Dec
+        #Dz = #Dletra;
+    };
+
+    // ---- 9. Llamadas a las def que usan for
+    #Dx = #DSumaHasta(10);
+    #Dx = #DCuenta("abc");
+    #Dx = #DBaja(5);
+    #Dx = #DExterna(3);
+    Recorre(2);
+}
